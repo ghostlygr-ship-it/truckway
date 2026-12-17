@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Truckway</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --green:#1f9d55; --red:#d64545; --gray:#7a7f87; --dark:#16181d; }
+  html, body { margin:0; height:100%; font-family: system-ui, sans-serif; background:var(--dark); }
+  #map { position:absolute; inset:0; }
+  #top {
+    position:absolute; top:10px; left:10px; right:10px; z-index:1000;
+    display:flex; gap:8px; align-items:center;
+  }
+  #top .title { background:var(--dark); color:#fff; padding:10px 14px; border-radius:12px; font-weight:700; }
+  #top button { flex:1; }
+  button {
+    border:0; border-radius:12px; padding:12px; font-size:16px; font-weight:700;
+    background:#fff; color:var(--dark); cursor:pointer;
+  }
+  #status {
+    position:absolute; bottom:12px; left:10px; right:10px; z-index:1000;
+    background:var(--dark); color:#fff; padding:10px 14px; border-radius:12px; font-size:14px;
+    text-align:center;
+  }
+  .popup h3 { margin:0 0 6px; font-size:16px; }
+  .popup .last { color:#555; font-size:13px; margin-bottom:10px; }
+  .popup .btns { display:flex; gap:8px; }
+  .popup .btns button { flex:1; color:#fff; font-size:18px; padding:16px 8px; }
+  .yes { background:var(--green); }
+  .no  { background:var(--red); }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="top">
+  <div class="title">Truckway</div>
+  <button id="search">Ψάξε πάρκινγκ εδώ</button>
+  <button id="me">📍</button>
+</div>
+<div id="status">Πάτα «Ψάξε πάρκινγκ εδώ» για να δεις πάρκινγκ φορτηγών.</div>
+
+<script>
+// Πόσες ώρες μετράει μια αναφορά πριν θεωρηθεί παλιά
+const REPORT_HOURS = 3;
+const STORE_KEY = "truckway-reports";
+
+const map = L.map("map").setView([52.63, 4.75], 9);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "© OpenStreetMap"
+}).addTo(map);
+
+const layer = L.layerGroup().addTo(map);
+const statusEl = document.getElementById("status");
+
+// ---- Αναφορές (αποθηκεύονται προς το παρόν μόνο σε αυτή τη συσκευή) ----
+function loadReports() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
+}
+function saveReport(id, free) {
+  const all = loadReports();
+  all[id] = { free, time: Date.now() };
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(all)); } catch {}
+}
+function currentReport(id) {
+  const r = loadReports()[id];
+  if (!r) return null;
+  if (Date.now() - r.time > REPORT_HOURS * 3600 * 1000) return null;
+  return r;
+}
+function ago(time) {
+  const min = Math.round((Date.now() - time) / 60000);
+  if (min < 1) return "μόλις τώρα";
+  if (min < 60) return `πριν ${min} λεπτά`;
+  return `πριν ${Math.round(min / 60)} ώρες`;
+}
+
+// ---- Χρώμα κουκκίδας ----
+function colorFor(id) {
+  const r = currentReport(id);
+  if (!r) return "var(--gray)";
+  return r.free ? "var(--green)" : "var(--red)";
+}
+function icon(id) {
+  return L.divIcon({
+    className: "",
+    html: `<div style="width:26px;height:26px;border-radius:50%;background:${colorFor(id)};
+           border:3px solid #fff;box-shadow:0 1px 4px #0008;color:#fff;font:700 13px system-ui;
+           display:flex;align-items:center;justify-content:center">P</div>`,
+    iconSize: [26, 26], iconAnchor: [13, 13]
+  });
+}
+
+function popupHtml(id, name) {
+  const r = currentReport(id);
+  const last = r
+    ? `${r.free ? "✅ Έχει θέσεις" : "⛔ Γεμάτο"} · ${ago(r.time)}`
+    : "Καμία πρόσφατη αναφορά";
+  return `<div class="popup">
+    <h3>${name}</h3>
+    <div class="last">${last}</div>
+    <div class="btns">
+      <button class="yes" onclick="report('${id}', true)">Έχει θέσεις</button>
+      <button class="no" onclick="report('${id}', false)">Γεμάτο</button>
+    </div>
+  </div>`;
+}
+
+const markers = {};
+window.report = function (id, free) {
+  saveReport(id, free);
+  const m = markers[id];
+  if (m) { m.setIcon(icon(id)); m.setPopupContent(popupHtml(id, m.options.title)); }
+  statusEl.textContent = "Ευχαριστούμε! Η αναφορά σου αποθηκεύτηκε.";
+};
+
+// ---- Φόρτωση πάρκινγκ φορτηγών από OpenStreetMap ----
+async function searchHere() {
+  if (map.getZoom() < 8) { statusEl.textContent = "Κάνε λίγο ζουμ πιο κοντά και ξαναπάτα."; return; }
+  const b = map.getBounds();
+  const box = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
+  const query = `[out:json][timeout:25];
+    (
+      nwr["amenity"="parking"]["hgv"~"yes|designated"](${box});
+      nwr["highway"="rest_area"]["hgv"!="no"](${box});
+      nwr["amenity"="truck_stop"](${box});
+    );
+    out center 300;`;
+  statusEl.textContent = "Ψάχνω πάρκινγκ…";
+  try {
+    const res = await fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST", body: "data=" + encodeURIComponent(query)
+    });
+    const data = await res.json();
+    layer.clearLayers();
+    for (const k in markers) delete markers[k];
+    data.elements.forEach(el => {
+      const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+      if (lat == null) return;
+      const id = el.type + el.id;
+      const name = el.tags?.name || (el.tags?.highway === "rest_area" ? "Rest area" : "Truck parking");
+      const m = L.marker([lat, lon], { icon: icon(id), title: name })
+        .bindPopup(popupHtml(id, name)).addTo(layer);
+      markers[id] = m;
+    });
+    statusEl.textContent = data.elements.length
+      ? `Βρέθηκαν ${data.elements.length} πάρκινγκ. Πάτα ένα για να πεις αν έχει θέση.`
+      : "Δεν βρέθηκαν πάρκινγκ εδώ. Μετακίνησε τον χάρτη και ξαναπάτα.";
+  } catch (e) {
+    statusEl.textContent = "Κάτι πήγε στραβά με τη σύνδεση. Δοκίμασε ξανά σε λίγο.";
+  }
+}
+
+// ---- Η θέση μου ----
+function locateMe() {
+  if (!navigator.geolocation) return;
+  statusEl.textContent = "Βρίσκω πού είσαι…";
+  navigator.geolocation.getCurrentPosition(
+    p => { map.setView([p.coords.latitude, p.coords.longitude], 11); searchHere(); },
+    () => { statusEl.textContent = "Δεν μπόρεσα να βρω τη θέση σου. Μετακίνησε τον χάρτη με το χέρι."; }
+  );
+}
+
+document.getElementById("search").onclick = searchHere;
+document.getElementById("me").onclick = locateMe;
+</script>
+</body>
+</html>
