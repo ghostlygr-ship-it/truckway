@@ -469,10 +469,10 @@ function table(c){const o={};L[c][2].split("\n").forEach((r,i)=>r.split("|").for
 const set=c=>{cur=L[c]?c:"en";D=table(cur)};
 const t=(k,v)=>{let s=D[k];if(s==null)return k;if(v)for(const q in v)s=s.split("{"+q+"}").join(v[q]);return s};
 const num=n=>cur==="en"?String(n):String(n).replace(".",",");
-const km=m=>m<950?Math.max(10,Math.round(m/(m<300?10:50))*(m<300?10:50))+" "+D.m:m<9950?num((m/1000).toFixed(1))+" "+D.km:Math.round(m/1000)+" "+D.km;
+let mi=false;const km=m=>mi?window.UK.km(m):m<950?Math.max(10,Math.round(m/(m<300?10:50))*(m<300?10:50))+" "+D.m:m<9950?num((m/1000).toFixed(1))+" "+D.km:Math.round(m/1000)+" "+D.km;
 // Για τη φωνή: στρογγυλά νούμερα
 const cname=c=>{if(c==="NL"&&cur==="el")return"Ολλανδία";try{return new Intl.DisplayNames([cur],{type:"region"}).of(c)}catch{return c}};
-const say=m=>{const el=cur==="el";if(m<950)return Math.max(50,Math.round(m/50)*50)+(el?" μέτρα":" "+D.m);const k=Math.round(m/500)/2;return el?(k===1?"1 χιλιόμετρο":num(k)+" χιλιόμετρα"):num(k)+" "+D.km};
+const say=m=>{if(mi)return window.UK.say(m);const el=cur==="el";if(m<950)return Math.max(50,Math.round(m/50)*50)+(el?" μέτρα":" "+D.m);const k=Math.round(m/500)/2;return el?(k===1?"1 χιλιόμετρο":num(k)+" χιλιόμετρα"):num(k)+" "+D.km};
 const dur=s=>{const m=Math.max(0,Math.round(s/60)),h=Math.floor(m/60);return h?h+" "+D.h+" "+String(m%60).padStart(2,"0")+" "+D.min:m+" "+D.min};
 function ask(s,waiting){
   const V=L[cur][3],q=flat(s);
@@ -486,5 +486,5 @@ function ask(s,waiting){
 // Η μηχανή διαδρομών δεν μιλάει λιθουανικά, οπότε οι οδηγίες φτιάχνονται εδώ.
 const LTM={4:"Atvykote į tikslą",5:"Tikslas dešinėje",6:"Tikslas kairėje",9:"Sukite šiek tiek dešinėn",10:"Sukite dešinėn",11:"Staigiai sukite dešinėn",12:"Apsisukite",13:"Apsisukite",14:"Staigiai sukite kairėn",15:"Sukite kairėn",16:"Sukite šiek tiek kairėn",18:"Įvažiuokite dešinėje",19:"Įvažiuokite kairėje",20:"Išvažiuokite dešinėje",21:"Išvažiuokite kairėje",23:"Laikykitės dešinės",24:"Laikykitės kairės",25:"Įsiliekite į eismą",37:"Įsiliekite į eismą",38:"Įsiliekite į eismą",27:"Išvažiuokite iš žiedo",28:"Įvažiuokite į keltą",29:"Išvažiuokite iš kelto"};
 const fixm=m=>{if(cur!=="lt")return m;const n=(m.street_names||[])[0],x=(m.type===26?"Žiede "+(m.roundabout_exit_count||1)+"-as išvažiavimas":LTM[m.type]||"Važiuokite tiesiai")+(n?", "+n:"");return{...m,instruction:x+".",verbal_transition_alert_instruction:x+".",verbal_pre_transition_instruction:x+"."}};
-window.I={fixm,cname,get route(){return cur==="lt"?"en-GB":L[cur][1]},L,K,set,t,num,km,say,dur,ask,table,get cur(){return cur},get code(){return L[cur][1]}};
+window.I={get mi(){return mi},set mi(x){mi=!!x},fixm,cname,get route(){return cur==="lt"?"en-GB":L[cur][1]},L,K,set,t,num,km,say,dur,ask,table,get cur(){return cur},get code(){return L[cur][1]}};
 })();

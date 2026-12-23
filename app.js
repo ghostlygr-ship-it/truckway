@@ -1,7 +1,7 @@
 "use strict";
 {
 const $=i=>document.getElementById(i),A=window.Android,N=window.Nav,Q=window.Poi,I=window.I,t=I.t;
-const TW=window.TW||{},ON=!!TW.url,VER=16,GET=TW.url+"/functions/v1/get";
+const TW=window.TW||{},ON=!!TW.url,VER=17,GET=TW.url+"/functions/v1/get";
 const S={get(k,d){try{const v=localStorage.getItem("tw:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("tw:"+k,JSON.stringify(v))}catch{}}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const num=s=>parseFloat(String(s).replace(",","."));
@@ -126,9 +126,12 @@ async function prefetch(){
   for(let m=along;m<Math.min(r.len,along+35000);m+=600){const q=N.at(r,m),k=.011;for(const o of[0,-1,1]){const a=(q.dir+90)*Math.PI/180,t14=T14([q.p[0]+o*k*Math.sin(a),q.p[1]+o*k*.62*Math.cos(a)]),id=t14.join("/");if(!got[id]){got[id]=1;L.push(tpl.replace("{z}",14).replace("{x}",t14[0]).replace("{y}",t14[1]))}}}
   const w=async()=>{while(L.length&&route){try{await(await fetch(L.shift())).arrayBuffer()}catch{}}};w();w();
 }
+// Στη Μεγάλη Βρετανία όλα σε μίλια. Στη θάλασσα μένει ό,τι ίσχυε.
+let unT=0;function unit(p){const n=Date.now();if(n-unT<4000)return;unT=n;const c=Rules.country(p);if(!c||(c==="GB")===I.mi)return;I.mi=c==="GB";$("kmhu").textContent=I.mi?"mph":"km/h";const e=lims.find(x=>along>=x[0]-3&&along<x[1]);if(e)$("limit").textContent=lim(e[2])}
+const lim=l=>I.mi?UK.mph(l):Math.round(l);
 function fix(p,acc,v,dir){
   const first=!me,old=me;if(dir==null||dir<0||v<2)dir=old?old.dir:0;else if(old&&!sim){const q=(dir-old.dir+540)%360-180;dir=(old.dir+q*(Math.abs(q)>30?.8:.45)+360)%360}
-  me={p,acc,v,dir,t:Date.now()};if(!sim&&acc<60)crumb(p);if(inbox)setTimeout(goInbox,0);$("kmh").textContent=Math.round(v*3.6);if(!sim)clock();
+  me={p,acc,v,dir,t:Date.now()};if(!sim&&acc<60)crumb(p);if(inbox)setTimeout(goInbox,0);unit(p);$("kmh").textContent=Math.round(v*(I.mi?2.23694:3.6));if(!sim)clock();
   if(first){setTimeout(sync,300);dusk()}if(first||Math.random()<.05)S.set("last",p);
   if(mode==="nav")drive();else{camera(p,dir,first);hazards()}
   passed();actMove();
@@ -344,7 +347,7 @@ async function nlPost(q){const m=/^\s*(?:NL[- ]?)?(\d{4})\s*([a-z]{2})\b[\s,]*(?
   const j=await http("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=8&fl=weergavenaam,type,centroide_ll,postcode,huis_nlt&fq="+encodeURIComponent(nr?"type:adres":"type:(postcode OR adres)")+"&q="+encodeURIComponent(pc+(nr?" "+nr:"")),"",9000);
   const l=((j.response||{}).docs||[]).filter(d=>!d.postcode||d.postcode===pc).map(d=>{const g=/POINT\(([\d.]+) ([\d.]+)\)/.exec(d.centroide_ll||""),w=String(d.weergavenaam||"").split(", ");return g?{n:w[0],s:w.slice(1).join(", ")+", NL",p:[+g[1],+g[2]]}:null}).filter(Boolean);return l.length?l:null}
 async function search(q){$("f-m").textContent=t("searching");$("f-l").innerHTML="";
-  try{const nl=await nlPost(q).catch(()=>null);if(nl){const l=nl.map(x=>({...x,d:me?N.dist(me.p,x.p):null}));$("f-m").textContent="";rows($("f-l"),l,choose,1);return l}
+  try{const nl=await nlPost(q).catch(()=>null)||await UK.post(q,http).catch(()=>null);if(nl){const l=nl.map(x=>({...x,d:me?N.dist(me.p,x.p):null}));$("f-m").textContent="";rows($("f-l"),l,choose,1);return l}
     // Κώδικας άλλης χώρας, όπως D-47533 ή PL 00-001: όσα έχουν ακριβώς αυτόν τον κώδικα έρχονται πρώτα
     const zc=/^\s*(?:([A-Z]{1,2})[- ])?(\d{3,5}(?:[- ]\d{2,3})?)\b/i.exec(q);if(zc&&zc[1])q=q.replace(zc[0],zc[2]);const j=await http("https://photon.komoot.io/api?limit=12&q="+encodeURIComponent(q)+(me?`&lat=${me.p[1].toFixed(3)}&lon=${me.p[0].toFixed(3)}&zoom=8&location_bias_scale=0.5`:""));
     const pz=x=>zc&&String(x.properties.postcode||"").replace(/\W/g,"")===zc[2].replace(/\W/g,"")?0:1;const l=(zc?j.features.slice().sort((a,b)=>pz(a)-pz(b)):j.features).map(place).map(x=>({...x,d:me?N.dist(me.p,x.p):null}));$("f-m").textContent=l.length?"":t("none");rows($("f-l"),l,choose,1);return l.length?l:null}
@@ -362,6 +365,7 @@ async function brief(r,ex){
   notes=[];const add=(o,x,hit)=>{if(route!==r)return;notes.push({o,x,hit:!!hit});drawNotes()};{const f=r.mans.find(m=>m.type===28);if(f||r.raw&&r.raw.summary&&r.raw.summary.has_ferry)add(1,"⛴ "+(f?f.instruction+" ":"")+Talk.x("ferry"),true)}drawNotes();const t0=Date.now(),big=Q.big(truck);
   if(big)for(const b of Rules.check(segments(r,t0),truck,r.time>15000?46800000:10800000)){if(b.w[2]==="night"&&!b.hit)continue;add(1,t("bant",{c:I.cname(b.cc),w:when(b.w[0])+" – "+when(b.w[1])})+(b.w[2]?" ("+t({some:"some",roads:"roads",night:"night",adr:"adrday"}[b.w[2]])+")":"")+(b.hit?". "+t("banhit"):"")+".",b.hit)}
   if(Q.big(truck)&&dest){const g=gateAt();if(g)add(1,t("gate")+": "+I.km(N.dist(g.p,dest.p)))}
+  for(const x of UK.notes(r,truck,Rules.country))add(2,x);
   weather(r,add).catch(()=>{});
   zones(r,add).catch(()=>{});
   tollsOf(r).then(()=>{for(const o of r.tolls)if(o.k){const x=tollText(o);if(x.p)add(1,t("tunl")+" "+o.k+": "+x.p+(x.pay?". "+x.pay:"")+".")}}).catch(()=>{});
@@ -479,7 +483,7 @@ let lims=[],limTo=-1,lights=[],lightTo=-1,asking=0;
 async function limChunk(r,from){
   let a=r.cum.findIndex(x=>x>=from-1),b=r.cum.findIndex(x=>x>=from+80000);if(a<0)a=0;if(b<0)b=r.pts.length-1;b=Math.min(b,a+9000);const l=[];
   const j=await http("https://valhalla1.openstreetmap.de/trace_attributes",JSON.stringify({encoded_polyline:N.encode(r.pts.slice(a,b+1)),shape_match:"walk_or_snap",costing:KIND[truck.kind].cost,units:"kilometers",filters:{attributes:["edge.speed_limit","edge.road_class","edge.lane_count","edge.traversability","edge.begin_shape_index","edge.end_shape_index","shape"],action:"include"}}));
-  const P=j.shape?N.decode(j.shape):null;let w0=from-500;for(const e of j.edges||[]){const i=e.begin_shape_index,k=e.end_shape_index;let x,y;if(P){x=N.snap(r,P[i],w0,w0+6000).along;y=N.snap(r,P[k],x,x+40000).along;w0=x-300}else{x=r.cum[a+i];y=r.cum[a+k]}if(!(y>x))continue;const cc=Rules.country(N.at(r,(x+y)/2).p);l.push([x,y,Rules.speed(cc,e.road_class,e.speed_limit,truck),e.lane_count>1&&e.lane_count<7?e.lane_count:0,e.traversability==="both"?1:0])}
+  const P=j.shape?N.decode(j.shape):null;let w0=from-500;for(const e of j.edges||[]){const i=e.begin_shape_index,k=e.end_shape_index;let x,y;if(P){x=N.snap(r,P[i],w0,w0+6000).along;y=N.snap(r,P[k],x,x+40000).along;w0=x-300}else{x=r.cum[a+i];y=r.cum[a+k]}if(!(y>x))continue;const mp=N.at(r,(x+y)/2).p,cc=Rules.country(mp);l.push([x,y,cc==="GB"?UK.speed(mp,e.road_class,e.speed_limit,!!e.traversability&&e.traversability!=="both",truck):Rules.speed(cc,e.road_class,e.speed_limit,truck),e.lane_count>1&&e.lane_count<7?e.lane_count:0,e.traversability==="both"?1:0])}
   return{l,to:b>=r.pts.length-1?r.len:Math.max(from+1,r.cum[b])};
 }
 async function limits(){
@@ -509,7 +513,7 @@ async function live1(at){
 }
 function road(){
   if(mode!=="nav"||!route){$("limit").hidden=$("light").hidden=true;$("speed").classList.remove("over");return}
-  limits();signals();const e=lims.find(x=>along>=x[0]-3&&along<x[1]),l=e?e[2]:0;$("limit").hidden=!l;if(l)$("limit").textContent=l;$("speed").classList.toggle("over",!!l&&me.v*3.6>l+4);
+  limits();signals();const e=lims.find(x=>along>=x[0]-3&&along<x[1]),l=e?e[2]:0;$("limit").hidden=!l;if(l)$("limit").textContent=lim(l);$("speed").classList.toggle("over",!!l&&me.v*3.6>l+4);
   const at=lights.find(x=>x>along-4),d=at-along,on=at!=null&&d<=500;$("light").hidden=!on;if(!on){if(tl&&tl.at<along-60)tl=null;return}
   const lv=tl&&Math.abs(tl.at-at)<60&&Date.now()-(tl.t||0)<6000?tl.v:0;$("light").className="s"+lv;$("li-t").textContent=lv===1?t("red"):lv===3?t("green"):t("tl");$("li-d").textContent=I.km(Math.max(10,d));if(!sim)live1(at);
 }
@@ -818,7 +822,7 @@ if(TW.own){$("own").onclick=()=>{tab("own");ownUI();stats()};$("w-p").onclick=()
   $("w-c").onclick=()=>{if(A&&A.send)A.send("any","","Odigon – Truck GPS. "+GET)}}
 
 /* γλώσσα */
-function words(){$("tab-a").textContent=Acts.x("tab");$("o-fl").textContent=Talk.x("fuelon");$("o-pl").textContent=Talk.x("parkon");$("o-ll").textContent=Talk.x("lit");$("ask-y").textContent=Talk.x("yes");$("ask-n").textContent=Talk.x("no");$("k-tk").textContent=Talk.x("title");document.documentElement.lang=I.cur;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll("[data-a]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.a)));$("q").placeholder=t("ph");$("q").setAttribute("aria-label",t("ask"));$("o-v").textContent="Odigon "+VER+(TW.own?" · Γιώργος":"");$("o-p").textContent=t("priv",{s:"OpenFreeMap, Photon, PDOK (Kadaster, CC BY 4.0), MyMemory, Valhalla (FOSSGIS), Overpass (private.coffee, dresel.systems), Open-Meteo, E-Control, data.economie.gouv.fr, Freie und Hansestadt Hamburg (dl-de/by-2-0)"+(ON?", Supabase":"")})+" © OpenStreetMap, © OpenMapTiles.";grid();MU();rose();$("compass").setAttribute("aria-label",t("nesw"));$("compass").classList.toggle("lock",!head);$("r-o").textContent=t(ON?"all":"only");$("o-sb").hidden=!ON;pill();if(A&&A.lang)A.lang(I.code)}
+function words(){$("tab-a").textContent=Acts.x("tab");$("o-fl").textContent=Talk.x("fuelon");$("o-pl").textContent=Talk.x("parkon");$("o-ll").textContent=Talk.x("lit");$("ask-y").textContent=Talk.x("yes");$("ask-n").textContent=Talk.x("no");$("k-tk").textContent=Talk.x("title");document.documentElement.lang=I.cur;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll("[data-a]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.a)));$("q").placeholder=t("ph");$("q").setAttribute("aria-label",t("ask"));$("o-v").textContent="Odigon "+VER+(TW.own?" · Γιώργος":"");$("o-p").textContent=t("priv",{s:"OpenFreeMap, Photon, PDOK (Kadaster, CC BY 4.0), MyMemory, Valhalla (FOSSGIS), Overpass (private.coffee, dresel.systems), Open-Meteo, E-Control, data.economie.gouv.fr, Freie und Hansestadt Hamburg (dl-de/by-2-0), postcodes.io (OS, Royal Mail, National Statistics data © Crown copyright)"+(ON?", Supabase":"")})+" © OpenStreetMap, © OpenMapTiles.";grid();MU();rose();$("compass").setAttribute("aria-label",t("nesw"));$("compass").classList.toggle("lock",!head);$("r-o").textContent=t(ON?"all":"only");$("o-sb").hidden=!ON;pill();if(A&&A.lang)A.lang(I.code)}
 function langs(){$("l-g").innerHTML=Object.entries(I.L).map(([k,l])=>`<button data-l="${k}" lang="${k}" aria-pressed="${k===S.get("lang","")}">${l[0]}</button>`).join("");$("l-x").hidden=!truck;$("s-lang").hidden=false}
 $("l-g").onclick=e=>{const b=e.target.closest("button");if(!b)return;I.set(b.dataset.l);S.set("lang",b.dataset.l);words();$("s-lang").hidden=true;setup();if(mode==="nav")calc(dest,true);else if(mode==="plan")calc(dest)};
 $("l-x").onclick=()=>$("s-lang").hidden=true;$("o-l").onclick=langs;
@@ -827,7 +831,8 @@ $("l-x").onclick=()=>$("s-lang").hidden=true;$("o-l").onclick=langs;
 const L={height:[1.4,4.8],weight:[1,60],length:[3,26],width:[1.5,3.5]};
 const VEH={truck:'<svg viewBox="0 0 120 50"><path d="M4 6h74v31H4zM82 12h17l12 13v12H82z"/><circle cx="16" cy="40" r="6"/><circle cx="31" cy="40" r="6"/><circle cx="66" cy="40" r="6"/><circle cx="98" cy="40" r="6"/></svg>',rigid:'<svg viewBox="0 0 120 50"><path d="M18 8h52v29H18zM74 14h15l11 12v11H74z"/><circle cx="33" cy="40" r="6"/><circle cx="86" cy="40" r="6"/></svg>',bus:'<svg viewBox="0 0 120 50"><path fill-rule="evenodd" d="M12 8h92q6 0 6 8v21H8V12q0-4 4-4zm4 7v10h14V15zm19 0v10h14V15zm19 0v10h14V15zm19 0v10h14V15zm19 0v10h13V17q0-2-3-2z"/><circle cx="30" cy="40" r="6"/><circle cx="88" cy="40" r="6"/></svg>',car:'<svg viewBox="0 0 120 50"><path fill-rule="evenodd" d="M20 12h50q8 0 14 8l6 6 10 2v10H20zm42 5v9h20q-6-9-12-9z"/><circle cx="37" cy="40" r="6"/><circle cx="85" cy="40" r="6"/></svg>'};
 let kd="truck";const kinds=()=>{$("o-k").innerHTML=Object.entries(KIND).map(([k,x])=>`<button type="button" data-k="${k}" aria-pressed="${k===kd}">${VEH[k]}<b>${t(k)}</b></button>`).join("");$("o-ab").hidden=!/truck|rigid/.test(kd);codes()};let cd="E";const codes=()=>{$("o-cb").hidden=$("o-ab").hidden||!$("o-adr").checked;$("o-c").innerHTML=["B","C","D","E"].map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cd}">${c}</button>`).join("")};$("o-adr").onchange=()=>codes();$("o-c").onclick=e=>{const b=e.target.closest("button");if(b){cd=b.dataset.c;codes()}};$("o-k").onclick=e=>{const b=e.target.closest("button");if(!b)return;kd=b.dataset.k;for(const k in L)$("o-"+k).value=String(KIND[kd][k]).replace(".",",");kinds()};
-function setup(){const v=truck||DEF;kd=v.kind;cd=v.code||"E";$("o-adr").checked=!!v.adr;kinds();for(const k in L)$("o-"+k).value=String(v[k]).replace(".",",");$("o-adr").checked=v.adr;$("o-toll").checked=!!v.toll;$("o-share").checked=!!v.share;$("o-fuel").checked=wayOn("fuel");$("o-pk").checked=wayOn("park");$("o-lit").checked=S.get("lit",true);$("o-x").hidden=!truck;$("o-go").textContent=t(truck?"save":"go");$("o-t").textContent=t("drive");$("o-m").textContent="";$("first").hidden=false}
+const ftUI=()=>{const h=num($("o-height").value);$("o-ft").textContent=h>1&&h<6?"= "+UK.feet(h):""};$("o-height").addEventListener("input",ftUI);
+function setup(){const v=truck||DEF;kd=v.kind;cd=v.code||"E";$("o-adr").checked=!!v.adr;kinds();for(const k in L)$("o-"+k).value=String(v[k]).replace(".",",");$("o-adr").checked=v.adr;$("o-toll").checked=!!v.toll;$("o-share").checked=!!v.share;$("o-fuel").checked=wayOn("fuel");$("o-pk").checked=wayOn("park");$("o-lit").checked=S.get("lit",true);ftUI();$("o-x").hidden=!truck;$("o-go").textContent=t(truck?"save":"go");$("o-t").textContent=t("drive");$("o-m").textContent="";$("first").hidden=false}
 $("o-x").onclick=()=>$("first").hidden=true;
 $("o-go").onclick=()=>{const n={kind:kd,code:cd,adr:!/bus|car/.test(kd)&&$("o-adr").checked,toll:$("o-toll").checked,share:$("o-share").checked};S.set("fuel",$("o-fuel").checked);S.set("parkon",$("o-pk").checked);S.set("lit",$("o-lit").checked);awake();for(const k in L){n[k]=num($("o-"+k).value);if(!(n[k]>=L[k][0]&&n[k]<=L[k][1])){$("o-m").textContent=t("check",{x:t(k)+" "+I.num(L[k][0])+"–"+I.num(L[k][1])});$("o-m").scrollIntoView({block:"center"});return}}
   const was=truck;truck=n;S.set("truck",n);setTimeout(sync,200);for(const k in pc)delete pc[k];drawBans();onBans();cells();$("first").hidden=true;pill();if(A&&A.askGps)A.askGps();if(was&&dest){if(mode==="plan")calc(dest);else if(mode==="nav")calc(dest,true)}};
