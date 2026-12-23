@@ -41,5 +41,5 @@ function check(segs,v,slack){const o=[];if(!v||!/truck|rigid/.test(v.kind))retur
 // Όρια για φορτηγά: [εκτός πόλης, ταχείας, αυτοκινητόδρομος]. Πηγή: DHL Freight, για το Βέλγιο Bison Futé
 const LIM={AL:[70,70,80],AT:[70,70,80],BE:[60,90,90],BA:[80,80,80],BG:[80,80,100],HR:[70,70,80],CZ:[80,80,80],DK:[80,80,80],EE:[70,90,90],FI:[60,80,80],FR:[80,80,90],DE:[60,80,80],GR:[70,70,90],HU:[70,70,80],IE:[80,80,80],IT:[70,70,80],LV:[70,70,80],LI:[80,80,80],LT:[70,70,90],LU:[75,75,90],MD:[70,90,90],ME:[60,80,80],NL:[80,80,80],MK:[70,80,80],NO:[80,80,80],PL:[70,70,80],PT:[70,80,80],RO:[70,80,90],RS:[70,70,80],SK:[80,80,80],SI:[70,80,80],ES:[70,80,90],SE:[80,80,80],CH:[80,80,80]};
 function speed(cc,road,posted,v){let p=posted>0&&posted<200?posted:0;if(!/truck|rigid/.test(v.kind)||v.weight<=7.5)return p;const L=LIM[cc];if(!L)return p;const c=L[road==="motorway"?2:road==="trunk"?1:0];return p?Math.min(p,c):road==="motorway"||road==="trunk"?c:0}
-window.Rules={speed,country,day,windows,check,local,easter};
+window.Rules={LIM,speed,country,day,windows,check,local,easter};
 })();

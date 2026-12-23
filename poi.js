@@ -1,6 +1,6 @@
 // Στάσεις, απαγορεύσεις και ερωτήσεις με φωνή. Καθαρές συναρτήσεις.
 (function(){
-const CAT=["park","shower","wc","food","fuel","hotel","fix","adblue"],t_=(k,v)=>window.I.t(k,v);
+const CAT=["park","shower","wc","food","fuel","hotel","fix","adblue","wash"],t_=(k,v)=>window.I.t(k,v);
 const big=v=>v.kind==="truck"||v.kind==="rigid";
 const no=s=>{if(s==null)return NaN;const m=String(s).trim().match(/^(\d+)'\s*(\d+)?/);if(m)return(+m[1]*12+(+m[2]||0))*.0254;const n=String(s).replace(",",".").match(/^(\d+(?:\.\d+)?)\s*(m|t|kg|cm)?\s*$/);return n?+n[1]/(n[2]==="kg"?1000:n[2]==="cm"?100:1):NaN};
 // Ερώτηση στο Overpass. line: "lat,lon" ή "lat,lon,lat,lon…"
@@ -23,6 +23,7 @@ function parse(els,v){
     if(/^(hotel|motel)$/.test(t.tourism||""))k.push("hotel");
     if(/^(truck_repair|tyres|car_repair|truck)$/.test(t.shop||""))k.push("fix");
     if(k.includes("fuel")&&t["fuel:adblue"]==="yes")k.push("adblue");
+    if(t.amenity==="truck_wash"||t.amenity==="car_wash"&&!low&&t.hgv!=="no"&&(/^(yes|designated|only)$/.test(t.hgv||"")||/truck|lkw|vrachtwagen|trucks|camion|tir\b/i.test(t.name||"")))k.push("wash");
     const tf=k.includes("fuel")&&(/^(yes|designated|only)$/.test(t.hgv||"")||t["fuel:HGV_diesel"]==="yes"||/truck|autohof|rasthof|raststätte|lkw|24.?h.*diesel/i.test((t.name||"")+" "+(t.operator||""))),mb=[];if((k.includes("fuel")||t.highway==="services")&&!k.includes("wc"))mb.push("wc");if(t.highway==="services"||tf){if(!k.includes("shower")&&t.shower!=="no")mb.push("shower");if(!k.includes("food"))mb.push("food")}
     if(k.length)all.push({k,mb,t,p:[c.lon,c.lat],n:t.name||t.brand||t.operator||"",sv,tel:t.phone||t["contact:phone"]||t["contact:mobile"]||"",free:t.fee==="no"?"yes":t.fee&&t.fee!=="no"?"no":sv?"maybe":""});}
   const parks=all.filter(x=>x.k.includes("park"));
@@ -73,7 +74,8 @@ const PARTS=[
   {c:["fuel","wc"],r:[8000,30000],R:[1500,7000],q:a=>`(${a('["amenity"="toilets"]["access"!~"private|no"]')}${a('["amenity"="fuel"]')});out center tags 900;`},
   {c:["food","hotel"],r:[4000,20000],R:[1000,6000],q:a=>`${a('["amenity"~"^(restaurant|fast_food)$"]')}out center tags 700;${a('["tourism"~"^(hotel|motel)$"]')}out center tags 300;`},
   {c:["adblue"],r:[40000,120000],R:[3000,12000],q:a=>`(${a('["amenity"="fuel"]["fuel:adblue"="yes"]')});out center tags 300;`},
-  {c:["fix"],r:[60000,150000],R:[12000,40000],q:(a,v)=>`(${a('["shop"="truck_repair"]')}${a('["shop"~"^(car_repair|tyres)$"]["service:vehicle:truck"="yes"]')}${a('["shop"~"^(car_repair|tyres|truck)$"]["hgv"~"yes|designated|only"]')});out center tags 200;`}];
+  {c:["fix"],r:[60000,150000],R:[12000,40000],q:(a,v)=>`(${a('["shop"="truck_repair"]')}${a('["shop"~"^(car_repair|tyres)$"]["service:vehicle:truck"="yes"]')}${a('["shop"~"^(car_repair|tyres|truck)$"]["hgv"~"yes|designated|only"]')});out center tags 200;`},
+  {c:["wash"],r:[50000,150000],R:[8000,30000],q:a=>`(${a('["amenity"="truck_wash"]')}${a('["amenity"="car_wash"]["hgv"~"^(yes|designated|only)$"]')}${a('["amenity"="car_wash"]["name"~"truck|lkw|vrachtwagen|camion",i]')});out center tags 200;`}];
 const part=(i,far,line,onRoute,v)=>{const p=PARTS[i],r=(onRoute?p.R:p.r)[far?1:0];return"[out:json][timeout:40];"+p.q(s=>`nwr${s}(around:${r},${line});`,v,far)};
 window.Poi={PARTS,part,land,strip,onway,along,asEl,CAT,stops,parse,about,limit,why,roads,pack,no,big};
 })();

@@ -31,7 +31,7 @@ sendp|addp|other|iam|headto|noapp|othera
 sendpt|come|fitsv|fitsq|openin|onmap
 fits|noturn|tleft|tright
 adblue|drvsay|hassh|nosh|yes|no|arrb|newv
-hidpol|object`;
+hidpol|object|notruck|wash`;
 const L={
 el:["Ελληνικά","el-GR",`Πού πας;|Εταιρεία, δρόμος ή ταχ. κώδικας|Ψάξε|Τελευταίοι προορισμοί|Μπορείς και να κρατήσεις πατημένο ένα σημείο στον χάρτη.|Δεν βρέθηκε. Γράψε δρόμο και πόλη, ή ταχυδρομικό κώδικα.|Ψάχνω…
 Χάρτης|Στάσεις|Αναφορά|Ώρες|Γλώσσα|Το όχημά σου
@@ -64,7 +64,7 @@ el:["Ελληνικά","el-GR",`Πού πας;|Εταιρεία, δρόμος ή
 Στείλε το σημείο|Έλα ακριβώς εδώ: {n}|Το φορτηγό χωράει: {v}|Πέρασε όχημα {v}. Το δικό σου είναι μεγαλύτερο.|Διαδρομή στο Odigon: {l}|Στον χάρτη: {l}
 Χωράει φορτηγό|Δεν στρίβει φορτηγό|Αριστερά|Δεξιά
 AdBlue|οδηγοί λένε ότι έχει|Έχει ντους εδώ|Δεν έχει ντους εδώ|Έχει|Δεν έχει|Άφιξη {t}, μαζί με διαλείμματα {b}. Για {v}.|Βγήκε νέα έκδοση. Κατέβασέ τη
-Κρυφή αστυνομία|Αντικείμενο στον δρόμο`,
+Κρυφή αστυνομία|Αντικείμενο στον δρόμο|Απαγορεύονται φορτηγά|Πλυντήριο φορτηγών`,
 {yes:/^(ναι|νε|οκ|ενταξει|παμε|πρωτ|το πρωτ|βεβαια|αμε|σωστα|πηγαινε με( εκει)?$)/,no:/^(οχι|ασε|ακυρο|τιποτα|μπα)/,two:/δευτερ/,three:/τριτ/,hr:/σε (\d+(?: \d)?|[α-ω]+) ωρ/,n:{ενα:1,μια:1,μιαμιση:1.5,δυο:2,δυομιση:2.5,τρεισ:3,τεσσερισ:4},c:{fix:/βλαβ|συνεργει|λαστιχ|χαλασ|μηχανικ|βουλκανιζ/,hotel:/ξενοδοχ|μοτελ/,shower:/ντουσ|ντουζ|μπανιο|πλυθ|λουστ/,wc:/τουαλετ|κατουρ|αναγκη|wc/,food:/εστιατορ|φαγητ|φαω|φαμε|φαει|ταβερν|πειναω|εστιασ/,fuel:/βενζιν|πετρελαι|καυσιμ|ντιζελ|adblue/,park:/παρκ|κοιμηθ|υπνο|διανυκτερ|σταματησ|διαλειμμα|ξεκουρ/},go:/^(?:θελω να (?:παω|παμε)|πηγαινε(?: με| μασ)?|παμε|παω|να παω|οδηγησε(?: με)?|πασ με)\s+(?:(?:στο|στη|στην|στον|στα|στισ|στουσ|προσ|για|σε)\s+)*(.+)$/,all:/μπροστα|κοντα|τι εχει|τι υπαρχει|στασεισ/}],
 en:["English","en-GB",`Where to?|Company, street or postcode|Search|Recent destinations|You can also press and hold a point on the map.|Nothing found. Type a street and town, or a postcode.|Searching…
 Map|Stops|Report|Hours|Language|Your vehicle
@@ -97,7 +97,7 @@ Send where I am|Add a person from contacts|To someone else|I am here: {l}|Going 
 Send this point|Come exactly here: {n}|The truck fits: {v}|A vehicle of {v} got through. Yours is bigger.|Route in Odigon: {l}|On the map: {l}
 Truck fits|Truck can't turn|Left|Right
 AdBlue|drivers say it has one|Shower here|No shower here|Yes|No|Arrival {t}, including breaks {b}. For {v}.|New version. Download it
-Hidden police|Object on the road`,
+Hidden police|Object on the road|No trucks|Truck wash`,
 {yes:/^(yes|yeah|yep|ok|sure|first|the first|go|take me)/,no:/^(no|cancel|stop|never)/,two:/second/,three:/third/,hr:/in (\d+|an|one|two|three|four) hour/,n:{an:1,one:1,two:2,three:3,four:4},c:{fix:/breakdown|repair|mechanic|garage|tyre|tire/,hotel:/hotel|motel/,shower:/shower|wash/,wc:/toilet|restroom|bathroom|loo\b|pee/,food:/restaurant|food|eat|hungry|dinner|lunch|breakfast/,fuel:/fuel|petrol|diesel|gas|adblue/,park:/park|sleep|overnight|rest|break/},go:/^(?:i want to go|take me|navigate|drive|go|let's go|directions)\s+(?:to\s+)?(.+)$/,all:/ahead|near|what is there|what's there|stops/}],
 nl:["Nederlands","nl-NL",`Waar ga je heen?|Bedrijf, straat of postcode|Zoek|Laatste bestemmingen|Je kunt ook een punt op de kaart ingedrukt houden.|Niets gevonden. Typ straat en plaats, of een postcode.|Zoeken…
 Kaart|Stops|Melden|Uren|Taal|Jouw voertuig
@@ -130,7 +130,7 @@ Stuur waar ik ben|Persoon uit contacten toevoegen|Naar iemand anders|Ik ben hier
 Stuur dit punt|Kom precies hier: {n}|De vrachtwagen past: {v}|Een voertuig van {v} paste. Dat van jou is groter.|Route in Odigon: {l}|Op de kaart: {l}
 Vrachtwagen past|Vrachtwagen kan niet draaien|Links|Rechts
 AdBlue|volgens chauffeurs is er een|Hier is een douche|Hier is geen douche|Ja|Nee|Aankomst {t}, met pauzes {b}. Voor {v}.|Nieuwe versie. Download hem
-Verdekte politie|Voorwerp op de weg`,
+Verdekte politie|Voorwerp op de weg|Verboden voor vrachtwagens|Truckwash`,
 {yes:/^(ja|oke|ok|prima|goed|eerste|de eerste|graag|doe maar)/,no:/^(nee|stop|laat|annuleer)/,two:/tweede/,three:/derde/,hr:/over (\d+|een|twee|drie|vier) uur/,n:{een:1,twee:2,drie:3,vier:4},c:{fix:/pech|garage|monteur|band(en)?\b|kapot/,hotel:/hotel|motel/,shower:/douch|wassen/,wc:/toilet|wc|plassen/,food:/restaurant|eten|eet|honger/,fuel:/tank|diesel|benzine|brandstof|adblue/,park:/parke|slapen|slaap|overnacht|pauze|rust/},go:/^(?:ik wil|breng me|navigeer|rij|ga|we gaan)\s+(?:(?:naar|me)\s+)*(.+)$/,all:/voor me|dichtbij|buurt|wat is er|stops/}],
 de:["Deutsch","de-DE",`Wohin?|Firma, Straße oder PLZ|Suchen|Letzte Ziele|Du kannst auch einen Punkt auf der Karte gedrückt halten.|Nichts gefunden. Gib Straße und Ort oder eine PLZ ein.|Suche…
 Karte|Stopps|Melden|Stunden|Sprache|Dein Fahrzeug
@@ -163,7 +163,7 @@ Meinen Standort senden|Person aus Kontakten hinzufügen|An jemand anderen|Ich bi
 Diesen Punkt senden|Genau hierher kommen: {n}|Der Lkw passt: {v}|Ein Fahrzeug mit {v} kam durch. Deins ist größer.|Route in Odigon: {l}|Auf der Karte: {l}
 Lkw passt durch|Lkw kann nicht abbiegen|Links|Rechts
 AdBlue|laut Fahrern vorhanden|Hier gibt es eine Dusche|Hier gibt es keine Dusche|Ja|Nein|Ankunft {t}, mit Pausen {b}. Für {v}.|Neue Version. Jetzt laden
-Versteckte Polizei|Gegenstand auf der Straße`,
+Versteckte Polizei|Gegenstand auf der Straße|Lkw verboten|Lkw-Wäsche`,
 {yes:/^(ja|okay|ok|gut|klar|erste|die erste|das erste|den ersten|bitte)/,no:/^(nein|ne\b|abbrechen|stopp|lass)/,two:/zweite/,three:/dritte/,hr:/in (\d+|einer|zwei|drei|vier) stunde/,n:{einer:1,zwei:2,drei:3,vier:4},c:{fix:/panne|werkstatt|reifen|kaputt/,hotel:/hotel|motel/,shower:/dusch|waschen/,wc:/toilette|klo|wc/,food:/restaurant|essen|hunger|imbiss/,fuel:/tank|diesel|benzin|sprit|adblue/,park:/park|schlaf|ubernacht|pause|rast/},go:/^(?:ich will|bring mich|navigiere|fahr|fahre|wir fahren|los)\s+(?:(?:mich|nach|zu|zum|zur|in|die|der)\s+)*(.+)$/,all:/voraus|nahe|was gibt|stopps/}],
 fr:["Français","fr-FR",`Où vas-tu ?|Entreprise, rue ou code postal|Chercher|Dernières destinations|Tu peux aussi appuyer longuement sur la carte.|Rien trouvé. Écris la rue et la ville, ou un code postal.|Recherche…
 Carte|Arrêts|Signaler|Heures|Langue|Ton véhicule
@@ -196,7 +196,7 @@ Envoyer ma position|Ajouter une personne des contacts|À quelqu'un d'autre|Je su
 Envoyer ce point|Viens exactement ici : {n}|Le camion passe : {v}|Un véhicule de {v} est passé. Le tien est plus grand.|Itinéraire dans Odigon : {l}|Sur la carte : {l}
 Camion passe|Camion ne peut pas tourner|Gauche|Droite
 AdBlue|selon les chauffeurs il y en a|Douche ici|Pas de douche ici|Oui|Non|Arrivée {t}, pauses {b} comprises. Pour {v}.|Nouvelle version. Téléchargez-la
-Police cachée|Objet sur la route`,
+Police cachée|Objet sur la route|Interdit aux camions|Lavage camions`,
 {yes:/^(oui|ouais|ok|d'accord|premier|le premier|la premiere|vas-y|allez)/,no:/^(non|annule|laisse)/,two:/deuxieme|second/,three:/troisieme/,hr:/dans (\d+|une|deux|trois|quatre) heure/,n:{une:1,deux:2,trois:3,quatre:4},c:{fix:/panne|garage|mecanicien|pneu|repar/,hotel:/hotel|motel/,shower:/douche|laver/,wc:/toilette|wc|pipi/,food:/restaurant|manger|repas|faim|resto/,fuel:/essence|gazole|gasoil|carburant|diesel|adblue|station/,park:/parking|garer|dormir|nuit|pause|repos/},go:/^(?:je veux aller|emmene-moi|emmene moi|va|aller|on va)\s+(?:(?:a|au|aux|vers|en)\s+)*(.+)$/,all:/devant|pres|qu'est-ce qu|arrets/}],
 es:["Español","es-ES",`¿Adónde vas?|Empresa, calle o código postal|Buscar|Últimos destinos|También puedes mantener pulsado un punto del mapa.|No se encontró nada. Escribe calle y ciudad, o el código postal.|Buscando…
 Mapa|Paradas|Avisar|Horas|Idioma|Tu vehículo
@@ -229,7 +229,7 @@ Enviar dónde estoy|Añadir persona de los contactos|A otra persona|Estoy aquí:
 Enviar este punto|Ven justo aquí: {n}|El camión cabe: {v}|Pasó un vehículo de {v}. El tuyo es más grande.|Ruta en Odigon: {l}|En el mapa: {l}
 Cabe camión|Camión no puede girar|Izquierda|Derecha
 AdBlue|los conductores dicen que hay|Aquí hay ducha|Aquí no hay ducha|Sí|No|Llegada {t}, con pausas de {b}. Para {v}.|Nueva versión. Descárgala
-Policía escondida|Objeto en la carretera`,
+Policía escondida|Objeto en la carretera|Prohibido camiones|Lavado de camiones`,
 {yes:/^(si|vale|ok|claro|primero|el primero|vamos|dale)/,no:/^(no|cancela|deja)/,two:/segund/,three:/tercer/,hr:/en (\d+|una|dos|tres|cuatro) hora/,n:{una:1,dos:2,tres:3,cuatro:4},c:{fix:/averia|taller|mecanico|neumatic|rueda/,hotel:/hotel|motel|hostal/,shower:/ducha|lavarme/,wc:/bano|aseo|wc|lavabo/,food:/restaurante|comer|comida|hambre|cenar/,fuel:/gasolin|gasoil|diesel|combustible|repostar|adblue/,park:/aparc|parking|dormir|noche|pausa|descans/},go:/^(?:quiero ir|llevame|vamos|ir|navega)\s+(?:(?:a|al|hasta|hacia)\s+)*(.+)$/,all:/delante|cerca|que hay|paradas/}],
 it:["Italiano","it-IT",`Dove vai?|Azienda, via o CAP|Cerca|Ultime destinazioni|Puoi anche tenere premuto un punto sulla mappa.|Nessun risultato. Scrivi via e città, oppure il CAP.|Cerco…
 Mappa|Soste|Segnala|Ore|Lingua|Il tuo mezzo
@@ -262,7 +262,7 @@ Invia dove sono|Aggiungi persona dai contatti|A qualcun altro|Sono qui: {l}|Vado
 Invia questo punto|Vieni esattamente qui: {n}|Il camion passa: {v}|È passato un veicolo di {v}. Il tuo è più grande.|Percorso in Odigon: {l}|Sulla mappa: {l}
 Camion passa|Camion non può girare|Sinistra|Destra
 AdBlue|secondo gli autisti c'è|Qui c'è la doccia|Qui non c'è la doccia|Sì|No|Arrivo {t}, pause {b} comprese. Per {v}.|Nuova versione. Scaricala
-Polizia nascosta|Oggetto sulla strada`,
+Polizia nascosta|Oggetto sulla strada|Vietato ai camion|Lavaggio camion`,
 {yes:/^(si|ok|va bene|certo|primo|il primo|andiamo)/,no:/^(no|annulla|lascia)/,two:/second/,three:/terz/,hr:/(?:tra|fra) (\d+|un|due|tre|quattro) or/,n:{un:1,due:2,tre:3,quattro:4},c:{fix:/guasto|officina|meccanico|gomm/,hotel:/hotel|albergo|motel/,shower:/doccia|lavarmi/,wc:/bagno|toilette|wc|gabinetto/,food:/ristorante|mangiare|fame|trattoria|cena/,fuel:/benzina|gasolio|diesel|carburante|distributore|adblue/,park:/parchegg|dormire|notte|pausa|riposo/},go:/^(?:voglio andare|portami|andiamo|vai|naviga)\s+(?:(?:a|al|alla|in|verso)\s+)*(.+)$/,all:/davanti|vicino|cosa c|soste/}],
 pl:["Polski","pl-PL",`Dokąd jedziesz?|Firma, ulica lub kod pocztowy|Szukaj|Ostatnie cele|Możesz też przytrzymać punkt na mapie.|Nic nie znaleziono. Wpisz ulicę i miasto albo kod pocztowy.|Szukam…
 Mapa|Postoje|Zgłoś|Godziny|Język|Twój pojazd
@@ -295,7 +295,7 @@ Wyślij, gdzie jestem|Dodaj osobę z kontaktów|Do kogoś innego|Jestem tutaj: {
 Wyślij ten punkt|Przyjedź dokładnie tutaj: {n}|Ciężarówka się mieści: {v}|Przejechał pojazd {v}. Twój jest większy.|Trasa w Odigon: {l}|Na mapie: {l}
 Ciężarówka przejedzie|Ciężarówka nie skręci|W lewo|W prawo
 AdBlue|kierowcy mówią, że jest|Tu jest prysznic|Tu nie ma prysznica|Tak|Nie|Przyjazd {t}, z przerwami {b}. Dla: {v}.|Nowa wersja. Pobierz ją
-Ukryta policja|Przedmiot na drodze`,
+Ukryta policja|Przedmiot na drodze|Zakaz dla ciężarówek|Myjnia TIR`,
 {yes:/^(tak|ok|dobrze|jasne|pierwsz|jedz|prowadz)/,no:/^(nie|anuluj|zostaw)/,two:/drug/,three:/trzeci/,hr:/za (\d+|godzine|dwie|trzy|cztery)/,n:{godzine:1,dwie:2,trzy:3,cztery:4},c:{fix:/awari|warsztat|mechanik|opon|zepsu/,hotel:/hotel|motel/,shower:/prysznic|umyc|wykapac/,wc:/toalet|wc|siku|ubikac/,food:/restaurac|jedzen|zjesc|glodn|bar\b/,fuel:/paliw|stacj|tankow|diesel|adblue/,park:/parking|parkow|spac|nocleg|przerw|odpocz/},go:/^(?:chce jechac|prowadz|jedz|jedziemy|zawiez mnie|nawiguj)\s+(?:(?:mnie|do|na)\s+)*(.+)$/,all:/przede mna|blisko|co jest|postoje/}],
 ro:["Română","ro-RO",`Unde mergi?|Firmă, stradă sau cod poștal|Caută|Ultimele destinații|Poți și să ții apăsat un punct pe hartă.|Nu am găsit nimic. Scrie strada și orașul sau codul poștal.|Caut…
 Hartă|Opriri|Raportează|Ore|Limbă|Vehiculul tău
@@ -328,7 +328,7 @@ Trimite unde sunt|Adaugă o persoană din contacte|Altcuiva|Sunt aici: {l}|Merg 
 Trimite punctul|Vino exact aici: {n}|Camionul încape: {v}|A trecut un vehicul de {v}. Al tău e mai mare.|Traseu în Odigon: {l}|Pe hartă: {l}
 Încape camion|Camionul nu poate vira|Stânga|Dreapta
 AdBlue|șoferii spun că are|Aici este duș|Aici nu este duș|Da|Nu|Sosire {t}, cu pauze {b}. Pentru {v}.|Versiune nouă. Descarc-o
-Poliție ascunsă|Obiect pe drum`,
+Poliție ascunsă|Obiect pe drum|Interzis camioanelor|Spălătorie camioane`,
 {yes:/^(da|ok|bine|sigur|primul|prima|hai)/,no:/^(nu|anuleaza|lasa)/,two:/doilea|doua/,three:/treilea|treia/,hr:/(?:in|peste) (\d+|o|doua|trei|patru) or/,n:{o:1,doua:2,trei:3,patru:4},c:{fix:/pana\b|service|mecanic|anvelop|cauciuc|stricat/,hotel:/hotel|motel|pensiune/,shower:/dus\b|spal/,wc:/toalet|wc|baie/,food:/restaurant|mananc|mancare|foame/,fuel:/benzin|motorina|combustibil|diesel|alimentez|adblue/,park:/parc|dorm|noapte|pauza|odihn/},go:/^(?:vreau sa merg|du-ma|du ma|mergem|hai|navigheaza)\s+(?:(?:la|in|spre|catre)\s+)*(.+)$/,all:/fata|aproape|ce este|opriri/}],
 lt:["Lietuvių","lt-LT",`Kur važiuoji?|Įmonė, gatvė arba pašto kodas|Ieškoti|Paskutiniai tikslai|Taip pat gali palaikyti paspaudęs tašką žemėlapyje.|Nieko nerasta. Parašyk gatvę ir miestą arba pašto kodą.|Ieškau…
 Žemėlapis|Sustojimai|Pranešti|Valandos|Kalba|Tavo transportas
@@ -361,7 +361,7 @@ Siųsti, kur esu|Pridėti žmogų iš kontaktų|Kam nors kitam|Esu čia: {l}|Va�
 Siųsti šį tašką|Atvažiuok tiksliai čia: {n}|Vilkikas telpa: {v}|Pravažiavo {v} transportas. Tavo didesnis.|Maršrutas Odigon: {l}|Žemėlapyje: {l}
 Vilkikas telpa|Vilkikas nepasisuks|Kairėn|Dešinėn
 AdBlue|vairuotojai sako, kad yra|Čia yra dušas|Čia nėra dušo|Taip|Ne|Atvykimas {t}, su pertraukomis {b}. Skirta: {v}.|Nauja versija. Atsisiųskite
-Pasislėpusi policija|Daiktas ant kelio`,
+Pasislėpusi policija|Daiktas ant kelio|Sunkvežimiams draudžiama|Sunkvežimių plovykla`,
 {yes:/^(taip|gerai|ok|pirm|vaziuojam)/,no:/^(ne|atsauk|palik)/,two:/antr/,three:/trec/,hr:/po (\d+|valandos|dvieju|triju|keturiu)/,n:{valandos:1,dvieju:2,triju:3,keturiu:4},c:{fix:/gedim|servis|padang|mechanik/,hotel:/viesbut|motel/,shower:/dus|praust/,wc:/tualet|wc/,food:/restoran|maist|valgy|pavalg|alkan/,fuel:/degal|dyzel|benzin|adblue/,park:/aikstel|parking|miego|nakvyn|pertrauk|ilset|statyti/},go:/^(?:vezk mane|noriu vaziuoti|vaziuojam|vaziuok|navigacija)\s+(?:(?:i|iki)\s+)*(.+)$/,all:/priekyje|netoli|kas yra|sustojim/}],
 bg:["Български","bg-BG",`Накъде?|Фирма, улица или пощенски код|Търси|Последни дестинации|Можеш и да задържиш точка на картата.|Няма резултат. Напиши улица и град или пощенски код.|Търся…
 Карта|Спирки|Сигнал|Часове|Език|Твоето превозно средство
@@ -394,7 +394,7 @@ bg:["Български","bg-BG",`Накъде?|Фирма, улица или п
 Изпрати точката|Ела точно тук: {n}|Камионът минава: {v}|Мина превозно средство {v}. Твоето е по-голямо.|Маршрут в Odigon: {l}|На картата: {l}
 Камион минава|Камион не може да завие|Наляво|Надясно
 AdBlue|шофьорите казват, че има|Тук има душ|Тук няма душ|Да|Не|Пристигане {t}, с почивки {b}. За {v}.|Нова версия. Изтеглете я
-Скрита полиция|Предмет на пътя`,
+Скрита полиция|Предмет на пътя|Забранено за камиони|Автомивка за камиони`,
 {yes:/^(да|ок|добре|първ|хаиде)/,no:/^(не|отказ|остави)/,two:/втор/,three:/трет/,hr:/след (\d+|един|два|три|четири) час/,n:{един:1,два:2,три:3,четири:4},c:{fix:/авария|сервиз|гум|повреда|монтьор/,hotel:/хотел|мотел/,shower:/душ|къпя|измия/,wc:/тоалетн/,food:/ресторант|храна|ям\b|хапна|гладен/,fuel:/бензин|гориво|дизел|заредя|адблу/,park:/паркинг|паркир|спя|нощув|почивка/},go:/^(?:искам да отида|заведи ме|караи|тръгваме|отиваме)\s+(?:(?:в|във|до|към|за)\s+)*(.+)$/,all:/напред|наблизо|какво има|спирки/}],
 tr:["Türkçe","tr-TR",`Nereye?|Şirket, sokak veya posta kodu|Ara|Son gidilen yerler|Haritada bir noktaya basılı da tutabilirsin.|Bulunamadı. Sokak ve şehir ya da posta kodu yaz.|Aranıyor…
 Harita|Duraklar|Bildir|Saatler|Dil|Aracın
@@ -427,7 +427,7 @@ Konumumu gönder|Rehberden kişi ekle|Başka birine|Buradayım: {l}|Gidiyorum: {
 Bu noktayı gönder|Tam buraya gel: {n}|Kamyon sığar: {v}|{v} ölçülerinde araç geçti. Seninki daha büyük.|Odigon'da rota: {l}|Haritada: {l}
 Kamyon geçer|Kamyon dönemez|Sol|Sağ
 AdBlue|şoförler var diyor|Burada duş var|Burada duş yok|Evet|Hayır|Varış {t}, molalar {b} dahil. {v} için.|Yeni sürüm. İndirin
-Gizli polis|Yolda cisim`,
+Gizli polis|Yolda cisim|Kamyon giremez|Kamyon yıkama`,
 {yes:/^(evet|tamam|olur|ilk|birinci|hadi)/,no:/^(hayır|hayir|iptal|yok|bosver)/,two:/ikinci/,three:/ucuncu/,hr:/(\d+|bir|iki|uc|dort) saat/,n:{bir:1,iki:2,uc:3,dort:4},c:{fix:/ariza|arıza|tamir|lastik|servis/,hotel:/otel|motel/,shower:/dus\b|duş|yıkan|banyo/,wc:/tuvalet|wc|lavabo/,food:/restoran|yemek|lokanta|acık|aciktim/,fuel:/benzin|mazot|yakıt|yakit|dizel|adblue/,park:/park|uyu|gece|mola|dinlen/},go:/^(?:beni|git|hadi)\s+(.+?)(?:\s+(?:gotur|gidelim))?$/,all:/ileride|yakın|yakin|ne var|durak/}],
 uk:["Українська","uk-UA",`Куди їдеш?|Фірма, вулиця або індекс|Шукати|Останні місця|Можна також утримувати точку на карті.|Нічого не знайдено. Напиши вулицю й місто або індекс.|Шукаю…
 Карта|Зупинки|Повідомити|Години|Мова|Твій транспорт
@@ -460,7 +460,7 @@ uk:["Українська","uk-UA",`Куди їдеш?|Фірма, вулиця 
 Надіслати точку|Приїдь саме сюди: {n}|Вантажівка проходить: {v}|Проїхав транспорт {v}. Твій більший.|Маршрут в Odigon: {l}|На карті: {l}
 Вантажівка проїде|Вантажівка не поверне|Ліворуч|Праворуч
 AdBlue|водії кажуть, що є|Тут є душ|Тут немає душу|Так|Ні|Прибуття {t}, з перервами {b}. Для {v}.|Нова версія. Завантажте
-Прихована поліція|Предмет на дорозі`,
+Прихована поліція|Предмет на дорозі|Вантажівкам заборонено|Мийка вантажівок`,
 {yes:/^(так|ок|добре|перш|давай)/,no:/^(ні|ни|нет|скасу|лиши)/,two:/друг/,three:/трет/,hr:/через (\d+|годину|дві|дви|три|чотири)/,n:{годину:1,дві:2,дви:2,три:3,чотири:4},c:{fix:/поломк|ремонт|сервіс|сервис|шин|зламав/,hotel:/готел|мотел/,shower:/душ|помит/,wc:/туалет/,food:/ресторан|їсти|исти|їжа|ижа|поїсти|поисти|голодн/,fuel:/пальн|бензин|заправ|дизел|солярк/,park:/паркувал|парков|спати|ночів|ночив|перерв|відпочи|видпочи/},go:/^(?:хочу поїхати|хочу поихати|веди|їдьмо|идьмо|відвези мене|видвези мене)\s+(?:(?:в|у|до|на)\s+)*(.+)$/,all:/попереду|поруч|що є|зупинки/}]
 };
 const K=KEYS.split("\n").map(r=>r.split("|"));let cur=null,D={};
