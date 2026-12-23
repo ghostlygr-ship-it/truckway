@@ -1,7 +1,7 @@
 "use strict";
 {
 const $=i=>document.getElementById(i),A=window.Android,N=window.Nav,Q=window.Poi,I=window.I,t=I.t;
-const TW=window.TW||{},ON=!!TW.url,VER=15,GET=TW.url+"/functions/v1/get";
+const TW=window.TW||{},ON=!!TW.url,VER=16,GET=TW.url+"/functions/v1/get";
 const S={get(k,d){try{const v=localStorage.getItem("tw:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("tw:"+k,JSON.stringify(v))}catch{}}};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const num=s=>parseFloat(String(s).replace(",","."));
@@ -44,6 +44,9 @@ try{
   map.on("style.load",()=>{ready=true;favPins();
     const first=(map.getStyle().layers.find(l=>l.type==="symbol")||{}).id;
     map.addSource("route",{type:"geojson",data:line([])});
+    map.addSource("alts",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    map.addLayer({id:"r-alt0",type:"line",source:"alts",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#4c5866","line-width":["interpolate",["linear"],["zoom"],6,5.5,16,15]}},first);
+    map.addLayer({id:"r-alt",type:"line",source:"alts",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#aab6c4","line-width":["interpolate",["linear"],["zoom"],6,3.2,16,10]}},first);
     map.addLayer({id:"r-case",type:"line",source:"route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#0b2f7a","line-width":["interpolate",["linear"],["zoom"],6,6,16,17]}},first);
     map.addLayer({id:"r-line",type:"line",source:"route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#3b82ff","line-width":["interpolate",["linear"],["zoom"],6,3.5,16,12]}},first);
     map.addSource("last",{type:"geojson",data:line([])});
@@ -53,6 +56,7 @@ try{
     const la=(id,k,p)=>map.addLayer({id,type:"line",source:"lanes",minzoom:13.6,filter:["==",["get","k"],k],layout:{"line-join":"round"},paint:{"line-offset":O,...p}},first);
     la("w-line","w",{"line-color":"#3b82ff","line-width":W});la("w-edge","e",{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],14,.9,16,2,18,4]});la("w-dash","d",{"line-color":"#ffffff","line-width":["interpolate",["linear"],["zoom"],14,.7,16,1.6,18,3.2],"line-dasharray":[6,6]})}
     map.addSource("back",{type:"geojson",data:line([])});map.addLayer({id:"back",type:"line",source:"back",paint:{"line-color":"#d7261e","line-width":4,"line-dasharray":[2,1.5]}});
+    if(!map.hasImage("gas-i"))map.addImage("gas-i",gasImg(),{pixelRatio:2});map.addLayer({id:"gas",type:"symbol",source:"openmaptiles","source-layer":"poi",minzoom:13.5,filter:["==",["get","class"],"fuel"],layout:{visibility:mode==="nav"?"none":"visible","icon-image":"gas-i","icon-size":["interpolate",["linear"],["zoom"],13.5,.6,16,1],"icon-allow-overlap":true,"icon-pitch-alignment":"viewport","icon-rotation-alignment":"viewport"}});
     map.addSource("bans",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
     map.addLayer({id:"b-line",type:"line",source:"bans",minzoom:10.5,layout:{"line-cap":"round"},paint:{"line-color":["case",["get","stop"],"#d7261e","#d98200"],"line-width":["interpolate",["linear"],["zoom"],11,2,16,8],"line-opacity":.75}},first);
     map.addLayer({id:"b-sign",type:"symbol",source:"bans",minzoom:12.5,filter:["get","stop"],layout:{"symbol-placement":"line-center","icon-image":["get","icon"],"icon-rotation-alignment":"viewport","icon-pitch-alignment":"viewport","icon-size":["interpolate",["linear"],["zoom"],11,.42,14,.62,17,.8],"icon-padding":3,"symbol-sort-key":["get","o"]}});
@@ -65,8 +69,11 @@ try{
   let lp=0;const cl=()=>clearTimeout(lp);
   map.on("touchstart",e=>{cl();if(e.points.length===1&&!busyNav())lp=setTimeout(()=>spot([e.lngLat.lng,e.lngLat.lat]),650)});
   for(const k of["touchend","touchmove","touchcancel","movestart"])map.on(k,cl);
+  map.on("click",e=>{if(mode!=="plan"||alts.length<2)return;const k=14,f=map.queryRenderedFeatures([[e.point.x-k,e.point.y-k],[e.point.x+k,e.point.y+k]],{layers:["r-alt"]})[0];if(f)altPick(f.properties.i)});
   map.on("contextmenu",e=>{if(!busyNav()&&Date.now()-spT>900)spot([e.lngLat.lng,e.lngLat.lat])});
 }catch(e){$("nomap").textContent=t("oldwv");$("nomap").hidden=false}
+const PUMP="M5 21V5.500A2.500 2.500 0 0 1 7.500 3h6A2.500 2.500 0 0 1 16 5.500V12h.8a2.200 2.200 0 0 1 2.200 2.200V17a1 1 0 0 0 2 0V9.600l-2.600-2.600 1.200-1.200 2.700 2.700c.4.4.7 1 .7 1.600V17a2.700 2.700 0 0 1-5.400 0v-2.800a.5.500 0 0 0-.5-.5H16V21h1v1.600H4V21zM7.600 5.600v5h5.800v-5z",gasSvg=`<svg viewBox="0 0 26 26"><path d="${PUMP}" transform="translate(-.5 .3)" fill="#fff" fill-rule="evenodd" stroke="none"/></svg>`;
+function gasImg(){const c=document.createElement("canvas");c.width=c.height=88;const x=c.getContext("2d");x.fillStyle="#fff";x.beginPath();x.roundRect?x.roundRect(2,2,84,84,20):x.rect(2,2,84,84);x.fill();x.fillStyle="#0a7d3b";x.beginPath();x.roundRect?x.roundRect(8,8,72,72,15):x.rect(8,8,72,72);x.fill();x.translate(12,12);x.scale(2.460,2.460);x.fillStyle="#fff";x.fill(new Path2D(PUMP),"evenodd");return x.getImageData(0,0,88,88)}
 const mk=(cls,html,p,o)=>{const e=document.createElement("div");e.className=cls;e.innerHTML=html;return new maplibregl.Marker({element:e,...o}).setLngLat(p).addTo(map)};
 const drawBack=(a,b)=>{if(ready)map.getSource("back").setData(line(a?[a,b]:[]))};
 function drawRoute(){if(!ready)return;drawBack();lanesOn();map.getSource("route").setData(line(route?route.pts:[]));{let L=[];if(route&&route.len>1500){const c=N.at(route,route.len-1000).p;L=[c,...route.pts.filter((p,i)=>route.cum[i]>route.len-1000)]}map.getSource("last").setData(line(L))}if(flag){flag.remove();flag=null}if(dest)flag=mk("flag","",dest.p)}
@@ -221,10 +228,25 @@ function icon(m){
 
 /* διαδρομή */
 // Επαγγελματικό όχημα: ο χρόνος με το δικό του όριο, και πάντα εθνική όταν υπάρχει λογική επιλογή
-function bestTrip(j){
+let alts=[];
+function bestTrip(j){return tripsOf(j)[0].trip}
+function tripsOf(j){
   const top=KIND[truck.kind].top,L=[j.trip,...(j.alternates||[]).map(a=>a.trip)].filter(x=>x&&x.legs).map(trip=>{let T=0,H=0;for(const l of trip.legs)for(const m of l.maneuvers){m.time=Math.max(m.time||0,(m.length||0)/top*3600);T+=m.time;if(m.highway)H+=m.time}return{trip,T,s:T+1.2*(T-H)}});
-  const fast=Math.min(...L.map(x=>x.T));return L.filter(x=>x.T<=fast*1.5&&x.T<=fast+3600).sort((a,b)=>a.s-b.s)[0].trip;
+  const fast=Math.min(...L.map(x=>x.T));return L.filter(x=>x.T<=fast*1.5&&x.T<=fast+3600).sort((a,b)=>a.s-b.s);
 }
+/* εναλλακτικές διαδρομές: ως τρεις, η καθεμιά πραγματικά διαφορετική και χωρίς γνωστό εμπόδιο */
+const differs=(r,o)=>{let n=0;for(let i=0;i<60;i++)if(N.snap(o,N.at(r,r.len*(i+.5)/60).p).off>120)n++;return n>=7};
+function altAdd(L){for(const x of L){if(alts.length>2)break;const r=x.r||N.build(x.trip);if(alts.some(a=>!differs(r,a.r)&&!differs(a.r,r))||alts.length&&(r.time>alts[0].r.time*1.6+600||reps.some(k=>turnHit(k,r))))continue;alts.push({trip:x.trip,r})}}
+const roadsOf=r=>{const L={};for(const m of r.mans)for(const n of(m.street_names||[]).filter(n=>/^[A-ZΑ-Ω]{1,3}[ -]?\d{1,4}[a-z]?$/.test(n)).slice(0,2))L[n]=(L[n]||0)+(m.end-m.at||0);return Object.keys(L).sort((a,b)=>L[b]-L[a])};
+function drawAlts(){if(!ready)return;map.getSource("alts").setData({type:"FeatureCollection",features:mode==="plan"?alts.map((a,i)=>({type:"Feature",properties:{i},geometry:{type:"LineString",coordinates:a.r.pts}})).filter((f,i)=>alts[i].trip!==(route&&route.raw)):[]})}
+function altUI(){const b=$("p-alt"),on=alts.length>1&&mode==="plan"&&route;b.hidden=!on;if(on){const R=alts.map(a=>roadsOf(a.r));b.innerHTML=alts.map((a,i)=>{const own=R[i].filter(n=>!R.every(x=>x.includes(n))).slice(0,2),w=(own.length?own:R[i].slice(0,2)).join(" · ");return`<button data-i="${i}" aria-pressed="${a.trip===route.raw}"><b>${I.dur(a.r.time)}</b><span>${I.km(a.r.len)}${a.trip.summary&&a.trip.summary.has_toll?" · €":""}</span><span>${esc(w)}</span></button>`}).join("")}drawAlts();size()}
+function altPick(i){const a=alts[i];if(!a||!dest||mode!=="plan"||a.trip===route.raw)return;adopt(a.trip,a.r,dest);route.alt=true;shown()}
+async function altMore(q,id){
+  const c=q.costing,V=[{shortest:true},{use_highways:.35},{use_tolls:truck.toll?.9:0}];
+  for(const v of V){if(alts.length>2)return;await new Promise(r=>setTimeout(r,1200));if(id!==routing||mode!=="plan"||!route)return;
+    try{const{alternates,...z}=q,j=await http("https://valhalla1.openstreetmap.de/route",JSON.stringify({...z,costing_options:{[c]:{...q.costing_options[c],...v}}}));if(id!==routing||mode!=="plan"||!route)return;const n=alts.length;tripsOf(j);for(const l of j.trip.legs)l.maneuvers=l.maneuvers.map(I.fixm);altAdd([{trip:j.trip}]);if(alts.length>n){altUI();fitPlan()}}catch{return}}
+}
+function adopt(trip,nr,to,re){route=nr;route.raw=trip;route.tk={...truck};route.dest=to;route.via=via;route.at=Date.now();delete cs.route;ahead=-1;lims=[];limTo=-1;lights=[];lightTo=-1;asking=0;tl=null;route.stop=via?trip.legs[0].summary.length*1000:0;onBans();along=0;said={};offN=0;if(!re)warned={};drawRoute()}
 async function calc(to,re){
   if(!me){toast(t("gps"));return}
   const id=++routing,from={lat:me.p[1],lon:me.p[0],type:"break"};if(me.v>2.5){from.heading=Math.round(me.dir);from.heading_tolerance=60}
@@ -232,13 +254,13 @@ async function calc(to,re){
   const q={locations:[from,...(via?[{lat:via.p[1],lon:via.p[0],type:"break"}]:[]),...(to.thru&&N.dist(me.p,to.p)>N.dist(to.thru,to.p)+200?[{lat:to.thru[1],lon:to.thru[0],type:"through"}]:[]),{lat:to.p[1],lon:to.p[0],type:"break"}],costing:KIND[truck.kind].cost,costing_options:{[KIND[truck.kind].cost]:o},units:"kilometers",language:I.route};
   const ex=[...(shut.d===to.n+to.p?shut:[]),...reps.filter(r=>live(r)&&blocks(r)&&N.dist(r.p,me.p)>150&&N.dist(r.p,to.p)>150&&N.dist(r.p,me.p)<4e5).slice(0,40).map(r=>({lat:r.p[1],lon:r.p[0]}))];if(ex.length)q.exclude_locations=ex;if(q.locations.length===2)q.alternates=2;
   if(map&&!re)map.setPadding({top:0,bottom:0,left:0,right:0});
-  if(!re){$("p-n").textContent=via?t("thento",{n:via.n,d:to.n}):to.n;$("p-t").textContent=t("calc");$("p-s").textContent="";notes=[];$("p-a").innerHTML="";$("p-off").hidden=true;fitBadge(to);$("p-go").disabled=$("p-d").disabled=true}
-  try{const j=await http("https://valhalla1.openstreetmap.de/route",JSON.stringify(q));if(id!==routing)return;j.trip=bestTrip(j);
+  if(!re){alts=[];altUI();$("p-n").textContent=via?t("thento",{n:via.n,d:to.n}):to.n;$("p-t").textContent=t("calc");$("p-s").textContent="";notes=[];$("p-a").innerHTML="";$("p-off").hidden=true;fitBadge(to);$("p-go").disabled=$("p-d").disabled=true}
+  try{const j=await http("https://valhalla1.openstreetmap.de/route",JSON.stringify(q));if(id!==routing)return;const TL=tripsOf(j),keep=re&&route&&route.alt?route:null;if(keep&&TL.length>1){const same=x=>{const r=N.build(x.trip);let n=0;for(let i=0;i<60;i++)if(N.snap(keep,N.at(r,r.len*(i+.5)/60).p).off<120)n++;return n};TL.forEach(x=>x.k=same(x));TL.sort((a,b)=>b.k-a.k)}j.trip=TL[0].trip;
     for(const l of j.trip.legs)l.maneuvers=l.maneuvers.map(I.fixm);const nr=N.build(j.trip);
     if(turnTry<4){const H=reps.map(r=>turnHit(r,nr)).filter(Boolean);if(H.length){turnTry++;if(shut.d!==to.n+to.p){shut=[];shut.d=to.n+to.p}const n0=shut.length;for(const m of H){const p=N.at(nr,m.at+30).p;if(!shut.some(q=>N.dist([q.lon,q.lat],p)<8))shut.push({lat:p[1],lon:p[0]})}if(shut.length>n0)return calc(to,re)}}
-    route=nr;route.raw=j.trip;route.tk={...truck};route.dest=to;route.via=via;route.at=Date.now();delete cs.route;ahead=-1;lims=[];limTo=-1;lights=[];lightTo=-1;asking=0;tl=null;route.stop=via?j.trip.legs[0].summary.length*1000:0;onBans();along=0;said={};offN=0;if(!re)warned={};drawRoute();
+    adopt(j.trip,nr,to,re);if(keep)route.alt=true;
     if(re){tollsOf(route).catch(()=>{});if(mode==="nav")drive();return}
-    shown()
+    alts=[];altAdd([{trip:j.trip,r:nr},...TL.slice(1).map(x=>{for(const l of x.trip.legs)l.maneuvers=l.maneuvers.map(I.fixm);return x})]);shown();altMore(q,id);return
   }catch(e){if(id!==routing)return;
     if(e.message==="net"||navigator.onLine===false){
       if(re){const q=N.snap(route,me.p),x=t("backr",{d:I.km(q.off)});drive.b=1;drawBack(me.p,q.p);toast(x);if(!said.back){said.back=1;say(t("backr",{d:I.say(q.off)})+".")}return}
@@ -251,16 +273,18 @@ function fitBadge(to){const f=to.fit,b=$("p-fit");b.hidden=!f;if(!f)return;const
 // Αποθηκευμένη διαδρομή για τον ίδιο προορισμό, αν το όχημα δεν είναι μεγαλύτερο από τότε
 const fits=s=>s.tk.kind===truck.kind&&["height","weight","length","width"].every(k=>truck[k]<=s.tk[k]+.001)&&(!truck.adr||s.tk.adr&&(s.tk.code||"E")<=(truck.code||"E"));
 async function saved(to){const l=(await Off.all("packs")).filter(p=>p.trip&&fits(p)&&N.dist(p.dest.p,to.p)<300);for(const p of l.sort((a,b)=>b.t-a.t)){const r=N.build(p.trip);if(N.snap(r,me.p).off<30000)return p}return null}
-function use(s){route=N.build(s.trip);route.raw=s.trip;route.tk=s.tk;route.dest=s.dest;route.via=s.via;route.at=s.t;route.pack=s;route.jn=s.jn||{};if(s.tolls)route.tolls=s.tolls;via=s.via||null;ahead=0;lims=s.lims||[];limTo=s.limTo??-1;lights=s.lights||[];lightTo=s.lightTo??-1;asking=0;tl=null;cs.route=s.ban||[];drawBans();onBans();along=Math.max(0,N.snap(route,me.p).along);if(via&&along>N.snap(route,via.p).along)via=null;said={};offN=0;warned={};route.stop=0;drawRoute()}
+function use(s){alts=[];route=N.build(s.trip);route.raw=s.trip;route.tk=s.tk;route.dest=s.dest;route.via=s.via;route.at=s.t;route.pack=s;route.jn=s.jn||{};if(s.tolls)route.tolls=s.tolls;via=s.via||null;ahead=0;lims=s.lims||[];limTo=s.limTo??-1;lights=s.lights||[];lightTo=s.lightTo??-1;asking=0;tl=null;cs.route=s.ban||[];drawBans();onBans();along=Math.max(0,N.snap(route,me.p).along);if(via&&along>N.snap(route,via.p).along)via=null;said={};offN=0;warned={};route.stop=0;drawRoute()}
 function shown(){
     $("p-t").textContent=I.dur(route.time)+" · "+I.km(route.len);
     favBtn();const o3=[I.num(truck.height.toFixed(2))+" "+t("m"),I.num(truck.weight)+" t",I.num(truck.length)+" "+t("m")].join(" · ")+(truck.adr?" · ADR":"");
     const rs=rests(route.time),at=new Date(Date.now()+(route.time+rs)*1000),hm=at.toTimeString().slice(0,5),far=at.toDateString()!==new Date().toDateString();$("p-s").textContent=t(rs?"arrb":"arrv",{t:(far?at.toLocaleDateString(I.code,{weekday:"short"})+" ":"")+hm,b:I.dur(rs),v:o3});
-    $("p-go").disabled=$("p-d").disabled=false;offBtn();size();brief(route,shut.length>0);
-    if(map){const b=new maplibregl.LngLatBounds();route.pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding:{top:150,bottom:$("plan").offsetHeight+30,left:40,right:40},pitch:0,bearing:0,duration:600})}
+    $("p-go").disabled=$("p-d").disabled=false;offBtn();altUI();brief(route,shut.length>0);fitPlan()
+}
+function fitPlan(){
+    if(map){const b=new maplibregl.LngLatBounds();for(const r of[route,...(mode==="plan"?alts.map(a=>a.r):[])])r.pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding:{top:150,bottom:$("plan").offsetHeight+30,left:40,right:40},pitch:0,bearing:0,duration:600})}
 }
 const size=()=>document.body.style.setProperty("--h",($("plan").hidden?$("go").hidden?0:$("go").offsetHeight:$("plan").offsetHeight)+"px");
-function ui(){signs();if(mode!=="nav"){$("junc").hidden=$("tollb").hidden=true;document.body.classList.remove("jn");$("limit").hidden=$("light").hidden=true;$("speed").classList.remove("over")}document.body.classList.toggle("nav",mode==="nav");document.body.classList.toggle("plan",mode==="plan");$("ask").hidden=mode!=="map";$("turn").hidden=mode!=="nav";$("plan").hidden=mode!=="plan";$("go").hidden=mode!=="nav";pill();$("warn").hidden=true;size();awake()}
+function ui(){if(ready&&map.getLayer("gas"))map.setLayoutProperty("gas","visibility",mode==="nav"?"none":"visible");wayPins();drawAlts();signs();if(mode!=="nav"){$("junc").hidden=$("tollb").hidden=true;document.body.classList.remove("jn");$("limit").hidden=$("light").hidden=true;$("speed").classList.remove("over")}document.body.classList.toggle("nav",mode==="nav");document.body.classList.toggle("plan",mode==="plan");$("ask").hidden=mode!=="map";$("turn").hidden=mode!=="nav";$("plan").hidden=mode!=="plan";$("go").hidden=mode!=="nav";pill();$("warn").hidden=true;size();awake()}
 // Η οθόνη μένει ανοιχτή όσο είναι μπροστά το Odigon, εκτός αν έβαλε διανυκτέρευση ή το έκλεισε στο «Όχημα»
 function awake(){const n=now_();if(A&&A.awake)A.awake(mode==="nav"||S.get("lit",true)&&!(n&&n.k==="night"))}
 function choose(d,auto){
@@ -280,6 +304,7 @@ function histUI(){const o=[],seen={};for(const x of trips.slice().reverse()){con
   const l=o.slice(0,200).map(({x,c})=>({...toDest(x),o:toDest(x),s:[x.a?new Date(x.a).toLocaleDateString(I.code,{weekday:"short",day:"numeric",month:"numeric"})+" "+hm(x.a)+(c>1?" · "+c+"×":""):"",x.s].filter(Boolean).join(" · ")}));$("f-h").hidden=true;$("f-m").textContent=l.length?Acts.x("hist"):t("nothing");rows($("f-l"),l,x=>choose(x.o),1)}
 function start(){tripOn();setTimeout(()=>{for(const n of notes.filter(n=>n.hit).slice(0,2))say(t("warn")+". "+n.x)},2500);mode="nav";follow=true;along=route.pack?Math.max(0,N.snap(route,me.p).along):0;last1();ui();if(me)drive();const f=along>200?N.next(route,along):route.mans[0];say(f.verbal_pre_transition_instruction||f.instruction);if(A&&A.voiceOk&&!A.voiceOk())toast(t("nov"))}
 function stop(){notes=[];clearInterval(sim);sim=0;routing++;mode="map";route=null;dest=null;via=null;onB=[];follow=true;ui();drawRoute();if(me)camera(me.p,me.dir)}
+$("p-alt").onclick=e=>{const b=e.target.closest("button");if(b)altPick(+b.dataset.i)};
 $("p-go").onclick=start;$("p-x").onclick=stop;$("g-x").onclick=stop;
 // Πρόβα: κινείται μόνη της πάνω στη διαδρομή
 $("p-d").onclick=()=>{let a=0;const r=route;clearInterval(sim);const real=me;sim=setInterval(()=>{if(mode!=="nav"||route!==r){clearInterval(sim);sim=0;return}const n=N.next(r,a).at-a,v=n<200?9:n<1500?22:60;a=Math.min(r.len,a+v);const q=N.at(r,a);fix(q.p,5,Math.min(v,22),q.dir)},1000);start();const x=$("g-x").onclick;$("g-x").onclick=()=>{$("g-x").onclick=x;stop();if(real){me=real;camera(me.p,me.dir,true)}}};
@@ -374,22 +399,49 @@ function lanesOn(){
   map.getSource("lanes").setData({type:"FeatureCollection",features:f});
 }
 /* βενζινάδικο μπροστά: κουμπάκι που αναβοσβήνει, απόσταση, και ένα τινγκ */
-let fuels=[],fuelTo=-1,fuelBusy=0,fuelR=null,fuelOff={},ac=null;const fuelOn=()=>S.get("fuel",true);
+let fuels=[],fuelTo=-1,fuelBusy=0,fuelR=null,fuelOff={},ac=null;const fuelOn=()=>S.get("fuel",true)||S.get("parkon",true);
 function ting(){if(muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();window.tings=(window.tings||0)+1;for(const[f,g]of[[1568,.3],[3136,.12],[4704,.05]]){const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.setValueAtTime(g,ac.currentTime);v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+1.1);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+1.15)}}catch{}}
 async function fuelLoad(r){
   if(fuelR!==r){fuelR=r;fuels=[];fuelTo=-1}if(fuelTo>=r.len||fuelTo>=0&&along<fuelTo-6000||Date.now()<fuelBusy)return;fuelBusy=Date.now()+40000;const from=Math.max(0,fuelTo<0?along:fuelTo),to=Math.min(r.len,from+45000);
-  try{const L=[];for(let m=from;m<to;m+=350)L.push(N.at(r,m).p);L.push(N.at(r,to).p);const j=await over(`[out:json][timeout:25];nwr(around:280,${L.map(p=>p[1].toFixed(5)+","+p[0].toFixed(5)).join(",")})["amenity"="fuel"];out center tags 200;`);if(fuelR!==r)return;
-    for(const x of Q.parse(j.elements||[],truck)){if(!x.k.includes("fuel"))continue;const q=N.snap(r,x.p,from-100,to+400),hw=(r.mans.filter(m=>m.at<=q.along).pop()||{}).highway,lh=/^(GB|IE|MT|CY)$/.test(Rules.country(x.p)||"");
+  try{const L=[];for(let m=from;m<to;m+=350)L.push(N.at(r,m).p);L.push(N.at(r,to).p);const j=await over(`[out:json][timeout:25];nwr(around:280,${L.map(p=>p[1].toFixed(5)+","+p[0].toFixed(5)).join(",")})["amenity"="fuel"];out center tags 200;`.replace("nwr(around","(nwr(around").replace(/nwr(\(around:280,[^)]*\))\["amenity"="fuel"\];/,(m,a)=>`nwr${a}["amenity"="fuel"];nwr${a}["highway"~"^(services|rest_area)$"];${truck.kind==="car"?"":`nwr${a}["amenity"="parking"]["${truck.kind==="bus"?"bus":"hgv"}"~"^(yes|designated)$"];`});`));if(fuelR!==r)return;
+    for(const x of Q.parse(j.elements||[],truck)){const k=x.k.includes("fuel")?"fuel":x.k.includes("park")?"park":"";if(!k)continue;const q=N.snap(r,x.p,from-100,to+400),hw=(r.mans.filter(m=>m.at<=q.along).pop()||{}).highway,lh=/^(GB|IE|MT|CY)$/.test(Rules.country(x.p)||"");
       // Στην εθνική μόνο της δικής μου πλευράς, αλλιώς μόνο δίπλα στον δρόμο
-      const o=((N.bearing(q.p,x.p)-q.dir+540)%360)-180,mine=lh?o<0:o>0;if(hw?!mine||q.off>280:q.off>90)continue;if(!fuels.some(y=>Math.abs(y.at-q.along)<120&&y.mine===mine))fuels.push({at:q.along,n:x.n,mine,id:x.p.join()})}
+      const o=((N.bearing(q.p,x.p)-q.dir+540)%360)-180,mine=lh?o<0:o>0;if(hw?!mine||q.off>280:q.off>(k==="park"?200:90))continue;if(!fuels.some(y=>y.k===k&&Math.abs(y.at-q.along)<(hw?600:120)&&y.mine===mine))fuels.push({k,r:o>0,at:q.along,n:x.n,mine,hw:!!hw,p:x.p,id:x.p.join()})}
     fuels.sort((a,b)=>a.at-b.at);fuelTo=to;fuelBusy=0}catch{fuelBusy=Date.now()+25000}
 }
-function fuelBar(){
-  const b=$("fuelb");if(mode!=="nav"||!route||!fuelOn()){b.hidden=true;return}fuelLoad(route);
-  const f=fuelR===route&&fuels.find(x=>x.at>along+25&&x.at-along<2050&&!fuelOff[x.id]);b.hidden=!f;if(!f)return;const d=f.at-along,h=esc(f.n||Talk.x("fuel"));b.className=d<1050?"hot":"";$("fuel-t").innerHTML=`<b>${I.km(d)}</b> ${h}`;
-  const st=d<=550?2:d<=1050?1:0;if(st&&(f.st||0)<st){f.st=st;ting()}
+// Μένει μόνο ό,τι είναι πάνω στον δρόμο μου: πάω ως την αντλία και ξαναβγαίνω, και αν χρειαστεί έστω και ένας άλλος δρόμος, δεν μετράει
+let fuelAsk=0;
+async function fuelCheck(r){
+  if(Date.now()<fuelAsk)return;const f=fuels.find(x=>x.ok==null&&wayOn(x.k)&&x.at>along+300&&x.at-along<14000);if(!f)return;fuelAsk=Date.now()+45000;
+  try{
+    const a=Math.max(along+50,f.at-(f.hw?1800:500)),b=Math.min(r.len,f.at+(f.hw?2200:500)),A=N.at(r,a),B=N.at(r,b),c=KIND[truck.kind].cost,L=(p,o)=>({lat:p[1],lon:p[0],type:"break",...o}),H=d=>({heading:Math.round((d+360)%360),heading_tolerance:45});
+    const j=await http("https://valhalla1.openstreetmap.de/route",JSON.stringify({locations:[L(A.p,H(A.dir)),L(f.p,f.hw?{search_filter:{max_road_class:"primary"}}:{}),L(B.p,H(B.dir))],costing:c,costing_options:{[c]:{height:truck.height,width:truck.width,length:truck.length,weight:truck.weight,use_highways:1}},units:"kilometers"}));
+    const G=j.trip.legs.map(l=>N.decode(l.shape)),len=j.trip.legs.reduce((q,l)=>q+l.summary.length*1000,0);
+    if(len-(b-a)>(f.hw?1200:400))f.ok=0;
+    else{
+      const own=p=>N.snap(r,p,a-200,b+200).off<15;let ok=1;
+      for(const g of G){if(!ok||g.length<2)continue;
+        const e=await http("https://valhalla1.openstreetmap.de/trace_attributes",JSON.stringify({encoded_polyline:N.encode(g),shape_match:"walk_or_snap",costing:c,units:"kilometers",filters:{attributes:["edge.road_class","edge.use","edge.begin_shape_index","edge.end_shape_index","shape"],action:"include"}})),P=e.shape?N.decode(e.shape):g;
+        for(const x of e.edges||[]){if(x.road_class==="service_other"||/ramp|turn_channel|rest_area|service_area|driveway|parking_aisle/.test(x.use||"")||f.hw&&x.road_class==="motorway")continue;
+          const i=x.begin_shape_index,k=x.end_shape_index,m=i+k>>1,q=k-i>1?P[m]:[(P[i][0]+P[k][0])/2,(P[i][1]+P[k][1])/2];if(N.dist(P[i],P[k])>12&&!own(q)){ok=0;break}}}
+      f.ok=ok}
+    fuelAsk=Date.now()+1500}
+  catch(e){f.no=(f.no||0)+1;if(e.code&&e.code<500&&e.code!==429||f.no>3)f.ok=0;fuelAsk=Date.now()+(f.ok===0?1500:12000)}
 }
-$("fuel-x").onclick=()=>{const f=fuels.find(x=>x.at>along+25&&x.at-along<2050&&!fuelOff[x.id]);if(f)fuelOff[f.id]=1;$("fuelb").hidden=true};
+// Μεγάλες πινακίδες πάνω στον χάρτη, για όσα είναι πάνω στον δρόμο μου
+let wpin={};
+function wayPins(){const on={};if(ready&&mode==="nav"&&route&&fuelR===route)for(const f of fuels){if(!f.ok||!wayOn(f.k)||f.at<along-150||f.at-along>12000)continue;const m=fuels.find(x=>x!==f&&x.ok&&wayOn(x.k)&&x.k!==f.k&&Math.abs(x.at-f.at)<800);if(m&&f.k==="park")continue;const id=f.id+(m?"+":"");on[id]=1;
+    if(!wpin[id])wpin[id]=mk("way",`<div>${f.k==="fuel"?`<u>${gasSvg}</u>`:""}${f.k==="park"||m?'<u class="p">P</u>':""}</div>`,f.p,{anchor:"bottom"});wpin[id].getElement().classList.toggle("hot",f.at-along<1050&&f.at>along-30)}
+  for(const k in wpin)if(!on[k]){wpin[k].remove();delete wpin[k]}}
+function fuelBar(){wayPins();
+  const b=$("fuelb");if(mode!=="nav"||!route||!fuelOn()){b.hidden=true;return}fuelLoad(route);if(fuelR===route)fuelCheck(route);
+  const f=fuelR===route&&wayNext();b.hidden=!f;if(!f)return;const d=f.at-along,m=fuels.find(x=>x!==f&&x.ok&&x.k!==f.k&&wayOn(x.k)&&x.at>f.at&&x.at-f.at<800),P=f.k==="park",n=f.n||m&&m.n||(P&&!m?t("park"):Talk.x("fuel")),bad=(P||m)&&thief(f.p);
+  b.className=(d<1050?"hot":"")+(P&&!m?" pk":"");const pan=(P&&!m?"":gasSvg)+(P||m?"<i>P</i>":""),key=f.id+(m?1:0);if(b.dataset.k!==key){b.dataset.k=key;$("fuel-i").innerHTML=pan;$("fuel-a").innerHTML=`<svg viewBox="0 0 24 24"><path d="${f.r?"M7 20v-6L17 5M9.500 5H17v7.500":"M17 20v-6L7 5M14.500 5H7v7.500"}"/></svg>`}
+  $("fuel-t").innerHTML=`<b>${I.km(d)}</b><span>${esc(n)}${bad?" ⚠":""}</span>`;
+  const st=d<=550?2:d<=1050?1:0;if(st&&(f.st||0)<st){f.st=st;if(m)m.st=2;ting()}
+}
+const wayOn=k=>S.get(k==="park"?"parkon":"fuel",true),wayNext=()=>fuels.find(x=>x.ok&&wayOn(x.k)&&x.at>along+25&&x.at-along<2050&&!fuelOff[x.id]);
+$("fuel-x").onclick=()=>{const f=wayNext();if(f){fuelOff[f.id]=1;for(const x of fuels)if(x.at>=f.at&&x.at-f.at<800)fuelOff[x.id]=1}$("fuelb").hidden=true};
 /* πέρασες από αναφορά άλλου οδηγού: υπάρχει ακόμα; */
 const seenR={};let askR=null,askT=0;
 function passed(){
@@ -766,7 +818,7 @@ if(TW.own){$("own").onclick=()=>{tab("own");ownUI();stats()};$("w-p").onclick=()
   $("w-c").onclick=()=>{if(A&&A.send)A.send("any","","Odigon – Truck GPS. "+GET)}}
 
 /* γλώσσα */
-function words(){$("tab-a").textContent=Acts.x("tab");$("o-fl").textContent=Talk.x("fuelon");$("o-ll").textContent=Talk.x("lit");$("ask-y").textContent=Talk.x("yes");$("ask-n").textContent=Talk.x("no");$("k-tk").textContent=Talk.x("title");document.documentElement.lang=I.cur;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll("[data-a]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.a)));$("q").placeholder=t("ph");$("q").setAttribute("aria-label",t("ask"));$("o-v").textContent="Odigon "+VER+(TW.own?" · Γιώργος":"");$("o-p").textContent=t("priv",{s:"OpenFreeMap, Photon, PDOK (Kadaster, CC BY 4.0), MyMemory, Valhalla (FOSSGIS), Overpass (private.coffee, dresel.systems), Open-Meteo, E-Control, data.economie.gouv.fr, Freie und Hansestadt Hamburg (dl-de/by-2-0)"+(ON?", Supabase":"")})+" © OpenStreetMap, © OpenMapTiles.";grid();MU();rose();$("compass").setAttribute("aria-label",t("nesw"));$("compass").classList.toggle("lock",!head);$("r-o").textContent=t(ON?"all":"only");$("o-sb").hidden=!ON;pill();if(A&&A.lang)A.lang(I.code)}
+function words(){$("tab-a").textContent=Acts.x("tab");$("o-fl").textContent=Talk.x("fuelon");$("o-pl").textContent=Talk.x("parkon");$("o-ll").textContent=Talk.x("lit");$("ask-y").textContent=Talk.x("yes");$("ask-n").textContent=Talk.x("no");$("k-tk").textContent=Talk.x("title");document.documentElement.lang=I.cur;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll("[data-a]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.a)));$("q").placeholder=t("ph");$("q").setAttribute("aria-label",t("ask"));$("o-v").textContent="Odigon "+VER+(TW.own?" · Γιώργος":"");$("o-p").textContent=t("priv",{s:"OpenFreeMap, Photon, PDOK (Kadaster, CC BY 4.0), MyMemory, Valhalla (FOSSGIS), Overpass (private.coffee, dresel.systems), Open-Meteo, E-Control, data.economie.gouv.fr, Freie und Hansestadt Hamburg (dl-de/by-2-0)"+(ON?", Supabase":"")})+" © OpenStreetMap, © OpenMapTiles.";grid();MU();rose();$("compass").setAttribute("aria-label",t("nesw"));$("compass").classList.toggle("lock",!head);$("r-o").textContent=t(ON?"all":"only");$("o-sb").hidden=!ON;pill();if(A&&A.lang)A.lang(I.code)}
 function langs(){$("l-g").innerHTML=Object.entries(I.L).map(([k,l])=>`<button data-l="${k}" lang="${k}" aria-pressed="${k===S.get("lang","")}">${l[0]}</button>`).join("");$("l-x").hidden=!truck;$("s-lang").hidden=false}
 $("l-g").onclick=e=>{const b=e.target.closest("button");if(!b)return;I.set(b.dataset.l);S.set("lang",b.dataset.l);words();$("s-lang").hidden=true;setup();if(mode==="nav")calc(dest,true);else if(mode==="plan")calc(dest)};
 $("l-x").onclick=()=>$("s-lang").hidden=true;$("o-l").onclick=langs;
@@ -775,11 +827,11 @@ $("l-x").onclick=()=>$("s-lang").hidden=true;$("o-l").onclick=langs;
 const L={height:[1.4,4.8],weight:[1,60],length:[3,26],width:[1.5,3.5]};
 const VEH={truck:'<svg viewBox="0 0 120 50"><path d="M4 6h74v31H4zM82 12h17l12 13v12H82z"/><circle cx="16" cy="40" r="6"/><circle cx="31" cy="40" r="6"/><circle cx="66" cy="40" r="6"/><circle cx="98" cy="40" r="6"/></svg>',rigid:'<svg viewBox="0 0 120 50"><path d="M18 8h52v29H18zM74 14h15l11 12v11H74z"/><circle cx="33" cy="40" r="6"/><circle cx="86" cy="40" r="6"/></svg>',bus:'<svg viewBox="0 0 120 50"><path fill-rule="evenodd" d="M12 8h92q6 0 6 8v21H8V12q0-4 4-4zm4 7v10h14V15zm19 0v10h14V15zm19 0v10h14V15zm19 0v10h14V15zm19 0v10h13V17q0-2-3-2z"/><circle cx="30" cy="40" r="6"/><circle cx="88" cy="40" r="6"/></svg>',car:'<svg viewBox="0 0 120 50"><path fill-rule="evenodd" d="M20 12h50q8 0 14 8l6 6 10 2v10H20zm42 5v9h20q-6-9-12-9z"/><circle cx="37" cy="40" r="6"/><circle cx="85" cy="40" r="6"/></svg>'};
 let kd="truck";const kinds=()=>{$("o-k").innerHTML=Object.entries(KIND).map(([k,x])=>`<button type="button" data-k="${k}" aria-pressed="${k===kd}">${VEH[k]}<b>${t(k)}</b></button>`).join("");$("o-ab").hidden=!/truck|rigid/.test(kd);codes()};let cd="E";const codes=()=>{$("o-cb").hidden=$("o-ab").hidden||!$("o-adr").checked;$("o-c").innerHTML=["B","C","D","E"].map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cd}">${c}</button>`).join("")};$("o-adr").onchange=()=>codes();$("o-c").onclick=e=>{const b=e.target.closest("button");if(b){cd=b.dataset.c;codes()}};$("o-k").onclick=e=>{const b=e.target.closest("button");if(!b)return;kd=b.dataset.k;for(const k in L)$("o-"+k).value=String(KIND[kd][k]).replace(".",",");kinds()};
-function setup(){const v=truck||DEF;kd=v.kind;cd=v.code||"E";$("o-adr").checked=!!v.adr;kinds();for(const k in L)$("o-"+k).value=String(v[k]).replace(".",",");$("o-adr").checked=v.adr;$("o-toll").checked=!!v.toll;$("o-share").checked=!!v.share;$("o-fuel").checked=fuelOn();$("o-lit").checked=S.get("lit",true);$("o-x").hidden=!truck;$("o-go").textContent=t(truck?"save":"go");$("o-t").textContent=t("drive");$("o-m").textContent="";$("first").hidden=false}
+function setup(){const v=truck||DEF;kd=v.kind;cd=v.code||"E";$("o-adr").checked=!!v.adr;kinds();for(const k in L)$("o-"+k).value=String(v[k]).replace(".",",");$("o-adr").checked=v.adr;$("o-toll").checked=!!v.toll;$("o-share").checked=!!v.share;$("o-fuel").checked=wayOn("fuel");$("o-pk").checked=wayOn("park");$("o-lit").checked=S.get("lit",true);$("o-x").hidden=!truck;$("o-go").textContent=t(truck?"save":"go");$("o-t").textContent=t("drive");$("o-m").textContent="";$("first").hidden=false}
 $("o-x").onclick=()=>$("first").hidden=true;
-$("o-go").onclick=()=>{const n={kind:kd,code:cd,adr:!/bus|car/.test(kd)&&$("o-adr").checked,toll:$("o-toll").checked,share:$("o-share").checked};S.set("fuel",$("o-fuel").checked);S.set("lit",$("o-lit").checked);awake();for(const k in L){n[k]=num($("o-"+k).value);if(!(n[k]>=L[k][0]&&n[k]<=L[k][1])){$("o-m").textContent=t("check",{x:t(k)+" "+I.num(L[k][0])+"–"+I.num(L[k][1])});$("o-m").scrollIntoView({block:"center"});return}}
+$("o-go").onclick=()=>{const n={kind:kd,code:cd,adr:!/bus|car/.test(kd)&&$("o-adr").checked,toll:$("o-toll").checked,share:$("o-share").checked};S.set("fuel",$("o-fuel").checked);S.set("parkon",$("o-pk").checked);S.set("lit",$("o-lit").checked);awake();for(const k in L){n[k]=num($("o-"+k).value);if(!(n[k]>=L[k][0]&&n[k]<=L[k][1])){$("o-m").textContent=t("check",{x:t(k)+" "+I.num(L[k][0])+"–"+I.num(L[k][1])});$("o-m").scrollIntoView({block:"center"});return}}
   const was=truck;truck=n;S.set("truck",n);setTimeout(sync,200);for(const k in pc)delete pc[k];drawBans();onBans();cells();$("first").hidden=true;pill();if(A&&A.askGps)A.askGps();if(was&&dest){if(mode==="plan")calc(dest);else if(mode==="nav")calc(dest,true)}};
 $("truck").onclick=setup;$("quickp").onclick=async()=>{tab("park");for(let i=0;!near&&i<600&&$("k-m").textContent===t("searching");i++)await new Promise(r=>setTimeout(r,100));if(near&&cur==="park"){show("park");$("k-f").scrollIntoView({block:"start",behavior:"smooth"})}};
 I.set(S.get("lang","")||(navigator.language||"en").slice(0,2));words();tab("map");ui();if(!S.get("lang",""))langs();else if(!truck)setup();else if(A&&A.askGps)A.askGps();
-window.__t={get map(){return map},get s(){return{mode,along,route,me,reps,cur,ready,bans,onB,via,dest,near,dr,lims,lights,tl,others,follow,trips,fuels,askR,bearing:map&&map.getBearing()}},sync,set dr(x){dr=x;pill()}};
+window.__t={get alts(){return alts},get map(){return map},get s(){return{mode,along,route,me,reps,cur,ready,bans,onB,via,dest,near,dr,lims,lights,tl,others,follow,trips,fuels,askR,bearing:map&&map.getBearing()}},sync,set dr(x){dr=x;pill()}};
 }
