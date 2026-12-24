@@ -1,7 +1,7 @@
 // Στάσεις, απαγορεύσεις και ερωτήσεις με φωνή. Καθαρές συναρτήσεις.
 (function(){
 const CAT=["park","shower","wc","food","fuel","hotel","fix","adblue","wash"],t_=(k,v)=>window.I.t(k,v);
-const big=v=>v.kind==="truck"||v.kind==="rigid";
+const big=v=>v.kind==="truck"||v.kind==="rigid",art=v=>big(v)&&v.length>=15; // νταλίκα: από 15 μέτρα και πάνω
 const no=s=>{if(s==null)return NaN;const m=String(s).trim().match(/^(\d+)'\s*(\d+)?/);if(m)return(+m[1]*12+(+m[2]||0))*.0254;const n=String(s).replace(",",".").match(/^(\d+(?:\.\d+)?)\s*(m|t|kg|cm)?\s*$/);return n?+n[1]/(n[2]==="kg"?1000:n[2]==="cm"?100:1):NaN};
 // Ερώτηση στο Overpass. line: "lat,lon" ή "lat,lon,lat,lon…"
 function stops(line,onRoute,v){
@@ -43,31 +43,51 @@ function about(x,cat,v){
   if((cat==="fix"||cat==="fuel")&&t.opening_hours)o.push(t.opening_hours.length<40?t.opening_hours:"");
   if(t["addr:city"])o.push(t["addr:city"]);return o.filter(Boolean).join(", ");
 }
+// Όροι όπως «no @ (weight>7.5)» ή «no @ (07:00-19:00)»
+const parts=s=>String(s||"").split(/;(?![^(]*\))/).map(x=>/^\s*([^@]+?)\s*@\s*\(?([^)]*)\)?\s*$/.exec(x)).filter(Boolean).map(m=>[m[1].trim(),m[2].trim()]);
+const LOCAL=/destination|delivery|loading|residents|customers/i,NOHGV=/^(no|private|agricultural|forestry|agricultural;forestry|unsuitable)$/,DESTV=/^(destination|delivery|local|customers|discouraged)$/;
+function truckBan(t,v){
+  const a=art(v)?["hgv_articulated","trailer","hgv"]:["hgv"];
+  for(const k of a){if(NOHGV.test(t[k]||""))return{k:k==="hgv"?"ban":"art",stop:true};for(const[z,d]of[["forward",1],["backward",-1]])if(t[k+":"+z]==="no")return{k:k==="hgv"?"ban":"art",stop:true,d}}
+  let soft=null;for(const k of a)for(const[val,c]of parts(t[k+":conditional"])){if(val!=="no"&&!DESTV.test(val))continue;let ok=true,tm=false;
+    for(const x of c.split(/\s+AND\s+/i)){const m=/^(weight|maxweightrating|grossweight|length|height|width)\s*(>=|>)\s*([\d.,]+)/i.exec(x.trim());if(m){const n=no(m[3]),q=/^len/i.test(m[1])?v.length:/^hei/i.test(m[1])?v.height:/^wid/i.test(m[1])?v.width:v.weight;if(!(m[2]===">"?q>n:q>=n))ok=false}else tm=true}
+    if(!ok)continue;if(tm)soft=soft||{k:"time",v:c,stop:false};else if(val==="no")return{k:k==="hgv"?"ban":"art",stop:true};else soft=soft||{k:"dest",stop:false}}
+  for(const k of a)if(DESTV.test(t[k]||""))return{k:"dest",stop:false};return soft}
+// Εξαίρεση για όσους παραδίδουν εκεί
+const localOk=t=>["hgv","hgv_articulated","trailer","maxweight","maxweight:hgv","maxweightrating","maxweightrating:hgv","maxlength"].some(k=>parts(t[k+":conditional"]).some(([a,c])=>/^(yes|none|destination|delivery|designated|permissive)$/.test(a)&&LOCAL.test(c)));
 // Τι δεν επιτρέπει ο δρόμος σε αυτό το όχημα. null = περνάει.
-function limit(t,v){
+function limit(t,v){const l=limit0(t,v);return l&&l.stop&&/^(ban|art|w|l)$/.test(l.k)&&big(v)&&localOk(t)?{k:"dest",stop:false}:l}
+function limit0(t,v){
   const f=(k,x,u)=>({k,v:x,u,stop:true});
   const h=no(t.maxheight);if(h>1&&h<v.height+.05)return f("h",h,"μ");
   const w=no(t.maxwidth);if(w>1&&w<v.width)return f("b",w,"μ");
-  const l=no(t.maxlength);if(l>2&&l<v.length)return f("l",l,"μ");
-  if(v.kind!=="car"){const q=[no(t.maxweight),v.kind==="bus"?NaN:no(t["maxweightrating:hgv"]),v.kind==="bus"?NaN:no(t["maxweight:hgv"])].filter(x=>x>0);const m=Math.min(...q);if(m<v.weight)return f("w",m,"τ")}
+  const l=Math.min(...[t.maxlength,big(v)?t["maxlength:hgv"]:null,art(v)?t["maxlength:hgv_articulated"]:null].map(no).filter(x=>x>2));if(l<v.length)return f("l",l,"μ");
+  if(v.kind!=="car"){const q=[no(t.maxweight),no(t.maxweightrating),...(v.kind==="bus"?[]:["maxweightrating:hgv","maxweight:hgv","maxgcweight","maxgcweightrating","maxgcweight:hgv",...(art(v)?["maxweight:hgv_articulated","maxweightrating:hgv_articulated"]:[])].map(k=>no(t[k])))].filter(x=>x>0);const m=Math.min(...q);if(m<v.weight)return f("w",m,"τ")}
   const tc=(t["hazmat:adr_tunnel_cat"]||"").toUpperCase();if(v.adr&&/^[B-E]$/.test(tc)&&tc>=(v.code||"E"))return f("tun",tc);
-  if(big(v)){if(t.hgv==="no")return f("ban");if(v.adr&&t.hazmat==="no")return f("adr");if(/^(destination|delivery)$/.test(t.hgv||""))return{k:"dest",stop:false}}
+  if(big(v)){const b=truckBan(t,v);if(b&&b.stop)return b;if(v.adr&&t.hazmat==="no")return f("adr");if(b)return b}
   if(v.kind==="bus"&&(t.bus==="no"||t.tourist_bus==="no"||t.coach==="no"))return f("ban");
   return null;
 }
-const why=(l,v)=>t_({h:"mh",b:"mb",l:"ml",w:"mw",ban:v.kind==="bus"?"banb":"ban",adr:"adrx",dest:"dest",tun:"tun"}[l.k],{v:window.I.num(l.v)});
+const why=(l,v)=>l.k==="art"?window.More.x("art"):l.k==="time"?t_("ban")+" ("+l.v+")":t_({h:"mh",b:"mb",l:"ml",w:"mw",ban:v.kind==="bus"?"banb":"ban",adr:"adrx",dest:"dest",tun:"tun"}[l.k],{v:window.I.num(l.v)});
 const HW='["highway"]["highway"!~"^(footway|cycleway|path|pedestrian|steps|service|track|construction|proposed|corridor|bridleway|platform)$"]';
-const KEYS={maxheight:1,maxweight:1,"maxweightrating:hgv":1,"maxweight:hgv":1,maxlength:1,maxwidth:1,hgv:1,hazmat:1,"hazmat:adr_tunnel_cat":1,bus:1,tourist_bus:1,coach:1};
-const roads=(s,w,n,e)=>{const b=`(${s.toFixed(3)},${w.toFixed(3)},${n.toFixed(3)},${e.toFixed(3)})`,q=x=>`way${HW}${x}${b};`;return`[out:json][timeout:25];(${["maxheight","maxweight","maxweightrating:hgv","maxweight:hgv","maxlength","maxwidth"].map(k=>q(`["${k}"~"^[0-9]"]`)).join("")}${q('["hazmat:adr_tunnel_cat"]')}${q('["hgv"~"^(no|destination|delivery)$"]')}${["hazmat","bus","tourist_bus","coach"].map(k=>q(`["${k}"="no"]`)).join("")});out tags geom 5000;`};
-const pack=els=>els.filter(e=>e.geometry&&e.geometry.length>1).map(e=>{const t={};for(const k in e.tags)if(KEYS[k])t[k]=e.tags[k];return{i:e.id,t,g:e.geometry.map(p=>[+p.lon.toFixed(5),+p.lat.toFixed(5)])}});
+const KEYS={test:k=>/^(maxheight|maxwidth|hazmat|hazmat:adr_tunnel_cat|bus|tourist_bus|coach|(maxweight|maxweightrating|maxgcweight|maxgcweightrating|maxlength)(:hgv|:hgv_articulated)?(:conditional)?|(hgv|hgv_articulated|trailer)(:forward|:backward|:conditional)?)$/.test(k)};
+// Αριθμοί, και όλοι οι τρόποι που γράφουν οι χαρτογράφοι την απαγόρευση για φορτηγά και νταλίκες
+const NUMK=["maxheight","maxweight","maxweightrating","maxweightrating:hgv","maxweight:hgv","maxgcweight","maxgcweightrating","maxlength","maxlength:hgv","maxwidth","maxweight:hgv_articulated","maxlength:hgv_articulated"],BANV="^(no|private|agricultural|forestry|unsuitable|destination|delivery|local|customers|discouraged)$";
+const banQ=q=>NUMK.map(k=>q(`["${k}"~"^[0-9]"]`)).join("")+q(`["hgv"~"${BANV}"]`)+["hgv_articulated","trailer"].map(k=>q(`["${k}"~"^(no|destination|delivery)$"]`)).join("")+["hgv:conditional","hgv_articulated:conditional"].map(k=>q(`["${k}"]`)).join("")+["hgv:forward","hgv:backward"].map(k=>q(`["${k}"="no"]`)).join("");
+const roads=(s,w,n,e)=>{const b=`(${s.toFixed(3)},${w.toFixed(3)},${n.toFixed(3)},${e.toFixed(3)})`,q=x=>`way${HW}${x}${b};`;return`[out:json][timeout:25];(${banQ(q)}${q('["hazmat:adr_tunnel_cat"]')}${["hazmat","bus","tourist_bus","coach"].map(k=>q(`["${k}"="no"]`)).join("")});out tags geom 5000;`};
+const pack=els=>els.filter(e=>e.geometry&&e.geometry.length>1).map(e=>{const t={};for(const k in e.tags)if(KEYS.test(k))t[k]=e.tags[k];return{i:e.id,t,g:e.geometry.map(p=>[+p.lon.toFixed(5),+p.lat.toFixed(5)])}});
 // Εφεδρεία: ό,τι δίνει η αναζήτηση Photon, με λιγότερες λεπτομέρειες
 const asEl=f=>{const q=f.properties;return{type:q.osm_type,id:q.osm_id,lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],tags:{[q.osm_key]:q.osm_value,name:q.name,"addr:city":q.city}}};
 // Για όλη τη διαδρομή: τούνελ ADR και ζώνες χαμηλών ρύπων
 const along=(line,adr)=>`[out:json][timeout:25];${adr?`way["highway"]["hazmat:adr_tunnel_cat"~"^[B-Eb-e]$"](around:900,${line});out tags geom;`:""}way(around:60,${line})["boundary"="low_emission_zone"]->.w;rel["boundary"="low_emission_zone"](around:60,${line});out tags 12;.w out tags 12;`;
 // Στάσεις ολόκληρης χώρας, και ό,τι χρειάζεται πάνω σε μια διαδρομή (φανάρια, εμπόδια)
-const land=cc=>`[out:json][timeout:100];area["ISO3166-1"="${cc}"]["admin_level"="2"]->.a;(${['["amenity"="shower"]["access"!~"private|no"]','["amenity"="fuel"]["shower"]["shower"!="no"]','["highway"~"^(services|rest_area)$"]','["amenity"="parking"]["hgv"~"^(yes|designated)$"]','["amenity"="fuel"]["hgv"~"^(yes|designated)$"]','["shop"="truck_repair"]'].map(x=>`nwr${x}(area.a);`).join("")});out center tags;`;
-const strip=(els,cc)=>els.map(e=>{const c=e.center||e,t={};for(const k in e.tags||{})if(/^(amenity|highway|shop|tourism|leisure|hgv|name|brand|operator|shower|toilets|fee|access|maxheight|maxlength|capacity:hgv|capacity:bus|supervised|surveillance|fuel:adblue|fuel:HGV_diesel|opening_hours|addr:city|phone|contact:phone|contact:mobile|bus|tourist_bus)$/.test(k))t[k]=e.tags[k];return{type:e.type,id:e.id,lat:c.lat,lon:c.lon,tags:t}});
-const onway=line=>`[out:json][timeout:60];node(around:45,${line})["highway"="traffic_signals"];out 600;way${HW}(around:12,${line})->.w;(${["maxheight","maxweight","maxweightrating:hgv","maxweight:hgv","maxlength","maxwidth"].map(k=>`way.w["${k}"~"^[0-9]"];`).join("")}way.w["hazmat:adr_tunnel_cat"];${["hgv","hazmat","bus","tourist_bus","coach"].map(k=>`way.w["${k}"="no"];`).join("")});out tags geom 2000;`;
+const land=cc=>`[out:json][timeout:100];area["ISO3166-1"="${cc}"]["admin_level"="2"]->.a;(${['["amenity"="shower"]["access"!~"private|no"]','["amenity"="fuel"]["shower"]["shower"!="no"]','["highway"~"^(services|rest_area)$"]','["amenity"="parking"]["hgv"~"^(yes|designated)$"]','["amenity"="fuel"]["hgv"~"^(yes|designated)$"]','["shop"="truck_repair"]','["amenity"~"^(hospital|police)$"]'].map(x=>`nwr${x}(area.a);`).join("")});out center tags;`;
+const strip=(els,cc)=>els.map(e=>{const c=e.center||e,t={};for(const k in e.tags||{})if(/^(amenity|highway|shop|tourism|leisure|hgv|name|brand|operator|emergency|shower|toilets|fee|access|maxheight|maxlength|capacity:hgv|capacity:bus|supervised|surveillance|fuel:adblue|fuel:HGV_diesel|opening_hours|addr:city|phone|contact:phone|contact:mobile|bus|tourist_bus)$/.test(k))t[k]=e.tags[k];return{type:e.type,id:e.id,lat:c.lat,lon:c.lon,tags:t}});
+const onway=line=>`[out:json][timeout:60];node(around:45,${line})["highway"="traffic_signals"];out 600;way${HW}(around:12,${line})->.w;(${banQ(x=>"way.w"+x+";")}way.w["hazmat:adr_tunnel_cat"];${["hazmat","bus","tourist_bus","coach"].map(k=>`way.w["${k}"="no"];`).join("")});out tags geom 2000;`;
+const onbans=L=>`[out:json][timeout:25];(${L.map(l=>`way${HW}(around:12,${l});`).join("")})->.w;(${banQ(x=>"way.w"+x+";")});out tags geom 800;`;
+// Πού χωράει να γυρίσει νταλίκα: μεγάλοι κυκλικοί κόμβοι, πλατείες στροφής, χώροι για φορτηγά
+const turns=(p,m)=>`[out:json][timeout:20];way["junction"~"^(roundabout|circular)$"](around:${m},${p});out tags geom 160;(node["highway"~"^turning_(loop|circle)$"]["diameter"](around:${m},${p});nwr["amenity"="parking"]["hgv"~"^(yes|designated)$"](around:${m*2},${p});nwr["highway"~"^(services|rest_area)$"](around:${m*2},${p}););out center tags 60;`;
+const gates=p=>`[out:json][timeout:15];(node["barrier"~"^(gate|lift_gate|entrance|sliding_gate|swing_gate)$"]["hgv"~"^(yes|designated)$"](around:600,${p});node["barrier"]["name"~"truck|vracht|lkw|camion|poids|goods|expedi",i](around:600,${p});node["entrance"~"^(goods|loading_dock|delivery)$"](around:400,${p});nwr["amenity"="loading_dock"]["access"!="private"](around:400,${p});node["door"="loadingdock"](around:400,${p}););out center tags 30;`;
 // Μικρές ερωτήσεις ανά είδος, με δεύτερη πιο μακρινή προσπάθεια όταν δεν βρεθεί τίποτα κοντά
 const PARTS=[
   {c:["park","shower"],r:[30000,100000],R:[2500,9000],q:(a,v,far)=>`(${a('["amenity"="shower"]["access"!~"private|no"]')}${a('["shower"]["shower"!="no"]["tourism"!~"."]["leisure"!~"."]["building"!="house"]')}${a('["highway"="services"]')}${far?"":a('["highway"="rest_area"]')}${a('["amenity"="fuel"]["hgv"~"^(yes|designated|only)$"]')}${a('["amenity"="fuel"]["fuel:HGV_diesel"="yes"]')}${a('["amenity"="parking"]'+(v.kind==="bus"?'["tourist_bus"~"yes|designated"]':'["hgv"~"yes|designated"]'))}${v.kind==="bus"?a('["amenity"="parking"]["bus"~"yes|designated"]'):""});out center tags 900;`},
@@ -77,5 +97,7 @@ const PARTS=[
   {c:["fix"],r:[60000,150000],R:[12000,40000],q:(a,v)=>`(${a('["shop"="truck_repair"]')}${a('["shop"~"^(car_repair|tyres)$"]["service:vehicle:truck"="yes"]')}${a('["shop"~"^(car_repair|tyres|truck)$"]["hgv"~"yes|designated|only"]')});out center tags 200;`},
   {c:["wash"],r:[50000,150000],R:[8000,30000],q:a=>`(${a('["amenity"="truck_wash"]')}${a('["amenity"="car_wash"]["hgv"~"^(yes|designated|only)$"]')}${a('["amenity"="car_wash"]["name"~"truck|lkw|vrachtwagen|camion",i]')});out center tags 200;`}];
 const part=(i,far,line,onRoute,v)=>{const p=PARTS[i],r=(onRoute?p.R:p.r)[far?1:0];return"[out:json][timeout:40];"+p.q(s=>`nwr${s}(around:${r},${line});`,v,far)};
-window.Poi={PARTS,part,land,strip,onway,along,asEl,CAT,stops,parse,about,limit,why,roads,pack,no,big};
+// Ώρα ανάγκης: νοσοκομεία και αστυνομία γύρω μου
+const sos=(p,r)=>`[out:json][timeout:25];nwr["amenity"~"^(hospital|police)$"](around:${r},${p[1].toFixed(4)},${p[0].toFixed(4)});out center tags 400;`;
+window.Poi={sos,PARTS,part,land,strip,onway,along,asEl,CAT,stops,parse,about,limit,why,roads,pack,no,big,onbans,turns,gates,art};
 })();

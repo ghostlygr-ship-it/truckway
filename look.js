@@ -38,5 +38,5 @@ function style(base,night){
 const recolor=(map,night)=>{for(const l of map.getStyle().layers){const p=l.source==="openmaptiles"||l.type==="background"||l.id==="dirt"?props(l,night):null;if(l.id==="dirt")map.setPaintProperty("dirt","line-color",(night?NIGHT:DAY).dirt);else for(const k in p)map.setPaintProperty(l.id,k,p[k])}};
 // Ύψος του ήλιου σε μοίρες, για να ξέρει πότε σκοτεινιάζει εκεί που είσαι
 function sun(t,lat,lng){const R=Math.PI/180,d=t/864e5-10957.5,g=(357.529+.98560028*d)*R,L=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),st=(280.46062+360.98564737*d+lng)*R-ra;return Math.asin(Math.sin(lat*R)*Math.sin(dec)+Math.cos(lat*R)*Math.cos(dec)*Math.cos(st))/R}
-window.Look={style,recolor,sun};
+window.Look={style:(b,n)=>({...style(b,n),transition:{duration:0,delay:0}}),recolor,sun};
 })();

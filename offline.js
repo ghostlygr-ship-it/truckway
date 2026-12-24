@@ -15,9 +15,13 @@ let tplP=null;const tpl=()=>tplP||(tplP=fetch(OFM+"planet").then(r=>r.json()).th
 const urlOf=(u,k)=>{const[z,x,y]=k.split("/");return u.replace("{z}",z).replace("{x}",x).replace("{y}",y)};
 async function grab(u,sig){const r=await fetch(u,sig?{signal:sig}:undefined);if(r.status===404||r.status===204)return new ArrayBuffer(0);if(!r.ok)throw Error("http "+r.status);return r.arrayBuffer()}
 let missed=false;
+// Ό,τι είδες στον χάρτη μένει στο κινητό, ως 2.500 πλακίδια. Τα πιο παλιά φεύγουν πρώτα, εκτός αν είναι σε κατεβασμένη χώρα ή διαδρομή
+const SEEN=2500;let seen=null,seenT=0;
+async function keep(k,b){if(!b.byteLength)return;try{const r=await zip(b);await put("tiles",k,r);if(!seen)seen=((await get("packs","seen"))||{keys:[]}).keys;if(!seen.includes(k))seen.push(k);clearTimeout(seenT);seenT=setTimeout(trim,1500)}catch{}}
+async function trim(){try{let old=[];if(seen.length>SEEN){old=seen.splice(0,seen.length-SEEN+200);const k=new Set(seen);for(const p of await all("packs"))if(p.id!=="seen")for(const x of p.keys||[])k.add(x);old=old.filter(x=>!k.has(x))}await put("packs","seen",{id:"seen",keys:seen});if(old.length)await del("tiles",old)}catch{}}
 if(window.maplibregl)maplibregl.addProtocol("od",async(p,ac)=>{
   const[kind,...rest]=p.url.slice(5).split("/"),k=rest.join("/");
-  if(kind==="t"){const r=await get("tiles",k);if(r)return{data:await unzip(r)};try{return{data:await grab(urlOf(await tpl(),k),ac&&ac.signal)}}catch(e){if(!(ac&&ac.signal.aborted))missed=true;throw e}}
+  if(kind==="t"){const r=await get("tiles",k);if(r)return{data:await unzip(r)};try{const b=await grab(urlOf(await tpl(),k),ac&&ac.signal);keep(k,b);return{data:b}}catch(e){if(!(ac&&ac.signal.aborted))missed=true;throw e}}
   const r=await get("files",k);if(r)return{data:p.type==="json"?JSON.parse(new TextDecoder().decode(r)):r};
   try{const b=await grab(OFM+k,ac&&ac.signal);put("files",k,b).catch(()=>{});return{data:p.type==="json"?JSON.parse(new TextDecoder().decode(b)):b}}
   catch(e){if(/^fonts/.test(k))return{data:new ArrayBuffer(0)};throw e} // χωρίς γράμματα, αλλά με δρόμους
@@ -48,9 +52,9 @@ function corridor(r){
   return[...o];
 }
 // Κατεβάζει όσα λείπουν, ως το όριο ενός κατεβάσματος. Ό,τι κατέβηκε μένει, ακόμα κι αν κοπεί το σήμα.
-async function fill(keys,step,stop){
+async function fill(keys,step,stop,fresh){
   const u=await tpl(),todo=[],have=[];let bytes=0,n=0,err=null,fails=0;
-  for(const k of keys){if(todo.length>=MAXT)break;if(await get("tiles",k))have.push(k);else todo.push(k)}
+  for(const k of keys){if(todo.length>=MAXT)break;if(!fresh&&await get("tiles",k))have.push(k);else todo.push(k)}
   const tot=todo.length;let i=0;const w=async()=>{while(i<tot&&!err&&bytes<MAXB&&!(stop&&stop())){const k=todo[i++];
     for(let a=0;;a++)try{const r=await zip(await grab(urlOf(u,k)));await put("tiles",k,r);bytes+=r.b.byteLength;have.push(k);fails=0;break}catch(e){if(e.message==="full"){err=e;break}if(a>1){if(++fails>5)err=Error("net");break}await new Promise(r=>setTimeout(r,700*(a+1)))}
     n++;step&&step(Math.min(1,Math.max(n/tot,bytes/MAXB)))}};
