@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffd23e"><title>Paw: Puppy Puzzle</title>
+<style>
+@font-face{font-family:S;src:url(../fonts/sofia-sans-semi-condensed-latin-wght-normal.woff2);font-weight:1 1000}
+@font-face{font-family:S;src:url(../fonts/sofia-sans-semi-condensed-greek-wght-normal.woff2);font-weight:1 1000;unicode-range:U+0370-03FF}
+*{box-sizing:border-box}body{margin:0;background:#ffd23e;color:#35177f;font:500 19px/1.4 S,system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:14px 20px 40px}
+nav{display:flex;justify-content:flex-end;gap:4px}nav button{font:700 17px S,sans-serif;background:none;border:0;border-radius:8px;padding:10px 12px;color:inherit;min-width:48px;min-height:48px}nav button[aria-pressed=true]{background:#35177f;color:#ffd23e}
+svg{display:block;width:170px;margin:6px 0 0 -6px}h1{font-size:54px;line-height:1;font-weight:900;margin:4px 0 6px}p{margin:0}
+.s{background:#fff;border-radius:16px;padding:18px;margin-top:16px}.s h2{margin:0 0 4px;font-size:23px;line-height:1.2;font-weight:800}
+.s a{display:block;text-align:center;background:#35177f;color:#fff;text-decoration:none;font-weight:800;font-size:22px;border-radius:12px;padding:16px;margin-top:14px}
+.o{display:block;text-align:center;border:2px dashed #35177f;font-weight:800;font-size:20px;border-radius:12px;padding:14px;margin-top:14px}
+.n{margin-top:18px;font-size:17px}.n a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid #0b4ea2;outline-offset:2px}
+</style></head><body><main>
+<nav><button data-l="el" lang="el">ΕΛ</button><button data-l="en">EN</button><button data-l="nl">NL</button></nav>
+<img src="icon.png" width="150" height="150" alt="" style="display:block;border-radius:34px;margin:6px 0 10px">
+<h1>Paw</h1><p id="t"></p><div id="b"></div><p class="n" id="n"></p>
+<p class="n"><a href="../paw-privacy.html" id="p"></a></p></main>
+<script>
+// Set OPEN to true when Google approves the test: it turns on the second button. The QR code never changes.
+const GROUP="https://groups.google.com/g/paw-testers-ghost",OPEN=false,PLAY="https://play.google.com/apps/testing/gr.trackway.pups";
+const T={
+el:{t:"Σώσε τα κουταβάκια! Παιχνίδι παζλ.",w:"Ανοίγει σύντομα",wt:"Περιμένουμε την έγκριση της Google. Κάνε τώρα το βήμα 1 και άνοιξε ξανά αυτή τη σελίδα σε λίγες μέρες.",a:"1. Μπες στην ομάδα",at:"Με τον λογαριασμό Google που έχεις στο Play Store. Πάτα «Συμμετοχή στην ομάδα».",ab:"Μπες στην ομάδα",b:"2. Κατέβασε το Paw",bt:"Γύρνα εδώ, πάτα το κουμπί, δέξου τη δοκιμή και κατέβασέ το από το Google Play.",bb:"Κατέβασε το Paw",n:"Για Android. Κράτα το στο κινητό σου τουλάχιστον 14 μέρες.",p:"Απόρρητο"},
+en:{t:"Save the puppies! A puzzle game.",w:"Opening soon",wt:"We are waiting for Google’s approval. Do step 1 now and open this page again in a few days.",a:"1. Join the group",at:"Use the Google account from your Play Store. Tap “Join group”.",ab:"Join the group",b:"2. Get Paw",bt:"Come back here, tap the button, accept the test and download it from Google Play.",bb:"Get Paw",n:"For Android. Please keep it on your phone for at least 14 days.",p:"Privacy"},
+nl:{t:"Red de puppy’s! Een puzzelspel.",w:"Binnenkort open",wt:"We wachten op goedkeuring van Google. Doe nu stap 1 en open deze pagina over een paar dagen opnieuw.",a:"1. Word lid van de groep",at:"Gebruik het Google-account van je Play Store. Tik op ‘Lid worden van groep’.",ab:"Word lid",b:"2. Download Paw",bt:"Kom terug, tik op de knop, accepteer de test en download het spel via Google Play.",bb:"Download Paw",n:"Voor Android. Laat de app minstens 14 dagen op je telefoon staan.",p:"Privacy"}};
+// Google refuses to sign people in inside the browsers of TikTok, Facebook and Instagram.
+const INAPP=/tiktok|musical_ly|trill|bytedance|FBAN|FBAV|Instagram/i.test(navigator.userAgent),HERE="ghostlygr-ship-it.github.io/truckway/paw/";
+const C={el:["Πρώτα: άνοιξέ το στο Chrome","Μέσα στο TikTok η Google δεν σε αφήνει να συνδεθείς. Πάτα το κουμπί, ή τις τρεις τελείες πάνω δεξιά και «Άνοιγμα στο πρόγραμμα περιήγησης».","Άνοιγμα στο Chrome"],
+en:["First: open this in Chrome","Google does not let you sign in inside TikTok. Tap the button, or the three dots at the top right and “Open in browser”.","Open in Chrome"],
+nl:["Eerst: open dit in Chrome","In TikTok kun je niet inloggen bij Google. Tik op de knop, of op de drie puntjes rechtsboven en ‘Openen in browser’.","Openen in Chrome"]};
+const $=i=>document.getElementById(i);
+function show(l){const x=T[l];document.documentElement.lang=l;$("t").textContent=x.t;$("n").textContent=x.n;$("p").textContent=x.p;
+$("b").innerHTML=(INAPP?`<div class="s"><h2>${C[l][0]}</h2><p>${C[l][1]}</p><a href="intent://${HERE}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2F${encodeURIComponent(HERE)};end">${C[l][2]}</a></div>`:"")+`<div class="s"><h2>${x.a}</h2><p>${x.at}</p><a href="${GROUP}" target="_blank" rel="noopener">${x.ab}</a></div><div class="s"><h2>${x.b}</h2><p>${OPEN?x.bt:x.wt}</p>${OPEN?`<a href="${PLAY}" target="_blank" rel="noopener">${x.bb}</a>`:`<span class="o">${x.w}</span>`}</div>`;
+document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===l))}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.l));
+const l=(navigator.language||"en").slice(0,2);show(T[l]?l:"en");
+</script></body></html>
