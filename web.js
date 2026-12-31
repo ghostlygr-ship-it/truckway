@@ -44,7 +44,8 @@ window.Android={
       const r=await fetch(url,o);out=await r.text();code=r.status}catch{code=0;out=""}
     clearTimeout(k);__http(id,code,out)},
   lang(l){lang=l},voiceOk:()=>!!syn&&(!vs().length||!!vox(lang)),
-  say(x){speak(x,lang)},answer(x,ask){speak(x,lang,true,ask?()=>{if(!hear(lang,"heard"))later("noSpeech")}:null)},hush(){hold.clear();if(syn)syn.cancel()},
+  // end: η σειρά της φωνής στο app.js περιμένει να μάθει πότε τελείωσε η φράση
+  say(x,end){speak(x,lang,false,end)},answer(x,ask){speak(x,lang,true,ask?()=>{if(!hear(lang,"heard"))later("noSpeech")}:null)},hush(){hold.clear();if(syn)syn.cancel()},
   sayIn(x,l){if(!syn||vs().length&&!vox(l))return later("noVoice");speak(x,l,true)},
   listen:()=>hear(lang,"heard"),listenIn:l=>hear(l,"spokeIn"),
   askGps(){track()},awake(y){want=!!y;if(want)wake();else if(lock){lock.release().catch(()=>{});lock=null}},
@@ -56,6 +57,8 @@ window.Android={
 };
 /* ανοίγει και χωρίς ίντερνετ, και παίρνει μόνο του την καινούργια έκδοση */
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>document.addEventListener("visibilitychange",()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{}));
+// Ήρθε καινούργια έκδοση: ανοίγει αμέσως, εκτός αν οδηγεί ή έχει διαδρομή μπροστά του. Τότε την παίρνει στο επόμενο άνοιγμα
+if("serviceWorker"in navigator&&navigator.serviceWorker.controller){let nw=false;const fresh=()=>{if(!nw||document.hidden||/(^| )(nav|plan)( |$)/.test(document.body.className))return;nw=false;location.reload()};navigator.serviceWorker.addEventListener("controllerchange",()=>{nw=true;fresh()});document.addEventListener("visibilitychange",()=>setTimeout(fresh,300))}
 /* οδηγίες εγκατάστασης, μόνο σε iPhone που δεν το έχει βάλει ακόμα */
 const G={el:"Βάλε το Odigon στο iPhone|Πάτα «Κοινή χρήση». Αν δεν το βλέπεις, πάτα πρώτα τις τρεις τελείες.|Κατέβα και πάτα «Προσθήκη στην οθόνη Αφετηρίας».|Άνοιξε το Odigon από το εικονίδιο.|Συνέχεια χωρίς εγκατάσταση|Άνοιξέ το στο Safari|Εδώ μέσα δεν μπαίνει. Αντίγραψε τον σύνδεσμο και άνοιξέ τον στο Safari.|Αντιγραφή συνδέσμου",
 en:"Put Odigon on your iPhone|Tap Share. If you don't see it, tap the three dots first.|Scroll down and tap “Add to Home Screen”.|Open Odigon from its icon.|Continue without installing|Open it in Safari|It can't be installed from here. Copy the link and open it in Safari.|Copy link",
