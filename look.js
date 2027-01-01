@@ -2,20 +2,22 @@
 (function(){
 const DAY={land:"#f3f5ee",farm:"#e4f0cf",res:"#eff1f3",ind:"#c6ced8",indL:"#7d8794",shop:"#fbeedb",roof:"#e6e9ee",wood:"#a6dcaa",grass:"#c0eab4",sand:"#f7ecc6",bank:"#46a6d2",water:"#8ed2ef",build:"#dde2e9",line:"#bcc4ce",mw:"#ffc400",mwC:"#a87400",pr:"#ffe07a",prC:"#c79b34",se:"#ffffff",seC:"#a3abb5",mi:"#ffffff",miC:"#cdd3da",dirt:"#8d6a42",rail:"#9aa3ad",txt:"#27333f",halo:"#ffffff",road:"#3f3d36",water2:"#1f6f9c",asp:"#707a86",asp2:"#8a94a0",dash:"#ffffff"};
 const NIGHT={land:"#17212b",farm:"#1a2b26",res:"#1d2733",ind:"#343f4d",indL:"#64707e",shop:"#262029",roof:"#35424f",wood:"#17372a",grass:"#1b3a2c",sand:"#1f1e19",bank:"#3a86b8",water:"#12456c",build:"#2e3a47",line:"#45525f",mw:"#c08f14",mwC:"#2a1f06",pr:"#84702f",prC:"#1f1a0b",se:"#76838f",seC:"#0c1116",mi:"#46535f",miC:"#0c1116",dirt:"#6e5232",rail:"#2f3a44",txt:"#c3cfda",halo:"#0c1116",road:"#b9b39f",water2:"#5f8ba6",asp:"#4b5866",asp2:"#424e5b",dash:"#aeb8c0"};
+// Η όψη που διάλεξε ο οδηγός (looks.js)
+let LK="auto";const pal=n=>Looks.pick(LK,n,n?NIGHT:DAY),facC=n=>pal(n).c.fac||(n?"#33404e":"#d3d9e0");
 const W=(...a)=>["interpolate",["exponential",1.35],["zoom"],...a.flat()];
 // Από κοντά οι δρόμοι έχουν σχεδόν το αληθινό τους πλάτος, να φαίνονται οι λωρίδες
 // Κοντά (από ζουμ 13,6) όλοι οι δρόμοι έχουν ακριβώς το ίδιο πλάτος. Μόνο από μακριά ξεχωρίζουν οι μεγάλοι
 const NR=[[13.6,5.4],[14.6,9.2],[15.5,14.6],[16.5,24.6],[17.5,42.5],[19,78],[20,110]],LW=(...a)=>["interpolate",["linear"],["zoom"],...a.flat()],SV=LW([13.6,.6],[15,3],[16.5,11],[17.5,20],[19,38],[20,54]);
 const ROAD=[[/motorway_link/,"mw",LW([10,1],[13,4],...NR)],[/trunk_primary/,"pr",LW([5,.4],[11,3],[13,4.4],...NR)],[/motorway/,"mw",LW([4,.6],[11,4],[13,4.8],...NR)],[/secondary_tertiary/,"se",LW([8,.5],[12,3],[13,4],...NR)],[/_link/,"pr",LW([11,1],[13,3.4],...NR)],[/minor|street/,"mi",LW([12,.5],[13,2],...NR)],[/service/,"mi",SV]];
 function props(l,night){
-  const C=night?NIGHT:DAY,i=l.id,o={};
+  const C=pal(night).c,i=l.id,o={};
   if(l.type==="background")o["background-color"]=C.land;
   else if(l.type==="raster")o["raster-opacity"]=0;
   else if(/^tw-(b\d|top|fac|rf|sh)$/.test(i)){}
   else if(/^tw-/.test(i)){const k={"tw-farm":"farm","tw-ind":"ind","tw-indl":"indL","tw-shop":"shop","tw-roof":"roof","tw-dash":"dash","tw-bank":"bank","tw-bankl":"bank"}[i];o[l.type+"-color"]=C[k]}
   else if(l.type==="fill"){const c=/water/.test(i)?C.water:/wood/.test(i)?C.wood:/grass|park|pitch|track|cemetery|wetland/.test(i)?C.grass:/sand/.test(i)?C.sand:/building/.test(i)?C.build:/residential|school|hospital|aeroway|ice/.test(i)?C.res:null;if(c&&!(l.paint||{})["fill-pattern"]){o["fill-color"]=c;if(/building/.test(i))o["fill-outline-color"]=C.line}}
   else if(l.type==="line"){
-    if(/^(road|bridge|tunnel)_/.test(i)&&!/rail|path/.test(i)){const r=ROAD.find(r=>r[0].test(i));if(r){const cas=/casing/.test(i);{const a={mw:C.asp,pr:C.asp,se:C.asp2}[r[1]],far=C[r[1]+(cas?"C":"")];o["line-color"]=a?["interpolate",["linear"],["zoom"],14.5,far,14.75,cas?C[r[1]]:a]:far}o["line-width"]=cas?["interpolate",["linear"],["zoom"],...r[2].slice(3).map((v,k)=>k%2?+(v+Math.min(4,1.2+v*.07)).toFixed(2):v)]:r[2];o["line-opacity"]=/^tunnel/.test(i)?.6:1}}
+    if(/^(road|bridge|tunnel)_/.test(i)&&!/rail|path/.test(i)){const r=ROAD.find(r=>r[0].test(i));if(r){const cas=/casing/.test(i);{const a={mw:C.asp,pr:C.asp,se:C.asp2}[r[1]],far=C[r[1]+(cas?"C":"")];o["line-color"]=a?["interpolate",["linear"],["zoom"],14.5,far,14.75,cas?C.edge?C[r[1]+"C"]:C[r[1]]:a]:far}o["line-width"]=cas?["interpolate",["linear"],["zoom"],...r[2].slice(3).map((v,k)=>k%2?+(v+Math.min(4,1.2+v*.07)).toFixed(2):v)]:r[2];o["line-opacity"]=/^tunnel/.test(i)?.6:1}}
     else if(/rail/.test(i))o["line-color"]=C.rail;else if(/path/.test(i))o["line-color"]=C.miC;else if(/water/.test(i))o["line-color"]=C.water;else if(/boundary|park|aeroway/.test(i))o["line-color"]=C.line}
   else if(l.type==="symbol"&&!/shield/.test(i)){o["text-color"]=/water/.test(i)?C.water2:/highway/.test(i)?C.road:C.txt;o["text-halo-color"]=C.halo;o["text-halo-width"]=1.6}
   else if(i==="dirt")o["line-color"]=C.dirt;
@@ -34,7 +36,7 @@ function style(base,night){
   add("landuse_pitch",{id:"tw-indl",type:"line","source-layer":"landuse",minzoom:10,filter:cls(["industrial"]),paint:{"line-width":["interpolate",["linear"],["zoom"],10,.6,16,3]}});
   {let f=0;s.layers.forEach((l,i)=>{if(l.type!=="symbol")f=i+1});const H=["min",["coalesce",["get","render_height"],5],60],B=["coalesce",["get","render_min_height"],0],F=["!=",["get","hide_3d"],true],V=["%",["to-number",["coalesce",["id"],0]],7];
     // Ένα απλό στρώμα κτιρίων, ένα χρώμα, μόνο από κοντά. Οι προσόψεις, οι σκεπές και οι σκιές βάραιναν τα κινητά
-    s.layers.splice(f,0,{id:"tw-fac",type:"fill-extrusion",source:"openmaptiles","source-layer":"building",minzoom:16,filter:F,paint:{"fill-extrusion-color":night?"#33404e":"#d3d9e0","fill-extrusion-height":H,"fill-extrusion-base":B,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}})}
+    s.layers.splice(f,0,{id:"tw-fac",type:"fill-extrusion",source:"openmaptiles","source-layer":"building",minzoom:16,filter:F,paint:{"fill-extrusion-color":facC(night),"fill-extrusion-height":H,"fill-extrusion-base":B,"fill-extrusion-opacity":1,"fill-extrusion-vertical-gradient":true}})}
   // Ποτάμια και κανάλια: πλάτος και όχθη, για να ξεχωρίζουν δίπλα στον δρόμο
   {const RW=W([10,1],[14,4],[20,46]),OW=W([13,.8],[16,5],[20,26]),at=s.layers.findIndex(l=>l.id==="waterway_river"),R=["==",["get","class"],"river"];
   for(const l of s.layers){if(l.id==="waterway_river")l.paint["line-width"]=RW;if(l.id==="waterway_other")l.paint["line-width"]=OW}
@@ -44,7 +46,7 @@ function style(base,night){
   {const f=s.layers.findIndex(l=>l.type==="symbol"||l.type==="fill-extrusion");s.layers.splice(f,0,{id:"tw-dash",type:"line",source:"openmaptiles","source-layer":"transportation",minzoom:14.8,filter:["all",["match",["get","class"],["motorway","trunk","primary","secondary"],true,false],["!=",["get","brunnel"],"tunnel"],["!=",["get","ramp"],1]],paint:{"line-width":["interpolate",["linear"],["zoom"],15,1.1,17.5,2.6,20,5],"line-dasharray":[6,7],"line-opacity":["interpolate",["linear"],["zoom"],14.8,0,15.3,.95]}})}
   // Χωματόδρομοι και μικροί δρόμοι: διακεκομμένη
   const at=s.layers.findIndex(l=>l.id==="road_minor");
-  s.layers.splice(at+1,0,{id:"dirt",type:"line",source:"openmaptiles","source-layer":"transportation",minzoom:12,filter:["any",["match",["get","class"],["track","service"],true,false],["all",["==",["get","surface"],"unpaved"],["match",["get","class"],["minor","tertiary"],true,false]]],layout:{"line-join":"round"},paint:{"line-color":(night?NIGHT:DAY).dirt,"line-width":W([12,1.2],[14,2.6],[20,12]),"line-dasharray":[2,1.1]}});
+  s.layers.splice(at+1,0,{id:"dirt",type:"line",source:"openmaptiles","source-layer":"transportation",minzoom:12,filter:["any",["match",["get","class"],["track","service"],true,false],["all",["==",["get","surface"],"unpaved"],["match",["get","class"],["minor","tertiary"],true,false]]],layout:{"line-join":"round"},paint:{"line-color":pal(night).c.dirt,"line-width":W([12,1.2],[14,2.6],[20,12]),"line-dasharray":[2,1.1]}});
   for(const l of s.layers){Object.assign(l.paint=l.paint||{},props(l,night));if(/^highway-name-(major|minor)/.test(l.id))l.layout["text-size"]=["interpolate",["linear"],["zoom"],12,13,17,18]}
   {const b=s.layers.findIndex(l=>l.id==="boundary_2"),q=s.layers[b],at=s.layers.findIndex(l=>l.id==="tw-fac");if(b>=0)s.layers.splice(at<0?s.layers.length:at,0,...BD(night).map(([id,c,w,d])=>({id,type:"line",source:"openmaptiles","source-layer":"boundary",filter:q.filter,layout:{"line-join":"round"},paint:{"line-color":c,"line-width":["interpolate",["linear"],["zoom"],...w],...(d?{"line-dasharray":d}:{})}})))}
   // Λιτός χάρτης για αδύναμα κινητά: μένουν δρόμοι, νερά, ζώνες και ονόματα
@@ -63,9 +65,13 @@ const FAC={};function fac(k,night){const key=k+(night?"n":"");if(FAC[key])return
     x.fillStyle=night?"#0c141d":"#eef4f8";for(let i=0;i<8;i++)x.fillRect(i*16,0,1.6,S);for(let j=0;j<4;j++)x.fillRect(0,j*32,S,3)}
   else{for(let i=0;i<16;i++){const g=x.createLinearGradient(i*8,0,i*8+8,0);g.addColorStop(0,night?"#262d36":"#9fa9b4");g.addColorStop(.45,night?"#46505c":"#f2f6f9");g.addColorStop(1,night?"#2b333d":"#aeb8c2");x.fillStyle=g;x.fillRect(i*8,0,8,S)}x.fillStyle=night?"#0b4ea288":"#2d6fb8";x.fillRect(0,8,S,10);x.fillStyle=night?"#59636f":"#e9eef2";for(const a of[16,80]){x.fillRect(a,74,32,54);x.strokeStyle=night?"#222":"#8d98a3";x.lineWidth=1.5;for(let b=80;b<128;b+=8){x.beginPath();x.moveTo(a,b);x.lineTo(a+32,b);x.stroke()}}}
   return FAC[key]={width:S,height:S,data:new Uint8Array(x.getImageData(0,0,S,S).data)}}
-function facades(map,night){if(map.getLayer("tw-fac"))map.setPaintProperty("tw-fac","fill-extrusion-color",night?"#33404e":"#d3d9e0")}
+function facades(map,night){if(map.getLayer("tw-fac"))map.setPaintProperty("tw-fac","fill-extrusion-color",facC(night))}
 const BD=n=>[["tw-b1",n?"#dfe6ee":"#ffffff",[4,.6,6,2.5,10,6,14,9,18,16],null],["tw-b2","#e02a1f",[4,.4,6,1.7,10,4.2,14,6.5,18,12],[2.2,1.8]]];
-const recolor=(map,night)=>{for(const l of map.getStyle().layers){const p=l.source==="openmaptiles"||l.type==="background"||l.id==="dirt"?props(l,night):null;if(l.id==="dirt")map.setPaintProperty("dirt","line-color",(night?NIGHT:DAY).dirt);else for(const k in p)map.setPaintProperty(l.id,k,p[k])}};
+const recolor=(map,night)=>{for(const l of map.getStyle().layers){const p=l.source==="openmaptiles"||l.type==="background"||l.id==="dirt"?props(l,night):null;if(l.id==="dirt")map.setPaintProperty("dirt","line-color",pal(night).c.dirt);else for(const k in p)map.setPaintProperty(l.id,k,p[k])}paintRoute(map,night)};
+// Η γραμμή της διαδρομής και το πορτοκαλί της κίνησης πάνε με την όψη
+function paintRoute(map,night){const q=pal(night),P=(l,c)=>{if(map.getLayer(l))map.setPaintProperty(l,"line-color",c)};P("r-case",q.r[0]);P("r-line",q.r[1]);P("u-line",q.r[1]);P("jam-l",["match",["get","k"],"r","#c4160c","o",q.jam,"#8a8f96"])}
+// Μπάρα στροφής και ουρανός
+function dress(){const q=pal(false),h=document.documentElement,m=document.getElementById("map");if(LK==="auto")delete h.dataset.look;else h.dataset.look=LK;q.bar?h.style.setProperty("--bar",q.bar):h.style.removeProperty("--bar");if(m)[1,2,3].forEach(i=>q.sky?m.style.setProperty("--s"+i,q.sky[i-1]):m.style.removeProperty("--s"+i))}
 // Ύψος του ήλιου σε μοίρες, για να ξέρει πότε σκοτεινιάζει εκεί που είσαι
 function sun(t,lat,lng){const R=Math.PI/180,d=t/864e5-10957.5,g=(357.529+.98560028*d)*R,L=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=23.439*R,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),st=(280.46062+360.98564737*d+lng)*R-ra;return Math.asin(Math.sin(lat*R)*Math.sin(dec)+Math.cos(lat*R)*Math.cos(dec)*Math.cos(st))/R}
 // Ουρανός, φως του ήλιου στα κτίρια και λάμψεις στα νερά
@@ -82,5 +88,5 @@ function water(map,night,on,w){try{if(!G.length)G=[glint(128,128,20,77),glint(12
     add("tw-shine",{type:"fill","source-layer":"water",filter:["!=",["get","brunnel"],"tunnel"],paint:{"fill-pattern":"tw-gl"}},after("water"));add("tw-shinel",{type:"line","source-layer":"waterway",filter:["!=",["get","brunnel"],"tunnel"],paint:{"line-pattern":"tw-glr","line-width":L.find(l=>l.id==="waterway_river").paint["line-width"]}},after("waterway_other"));
     for(const k of["tw-shine","tw-shinel"])map.setLayoutProperty(k,"visibility",on?"visible":"none");clearInterval(gi);if(on)gi=setInterval(()=>{if(!document.hidden&&performance.now()-Math.max(G[0].seen,G[1].seen)<1500&&map.getZoom()>=14&&wet(map))map.triggerRepaint()},130)}catch(e){console.warn(e)}}
 let wt=0,wv=false;const wet=map=>{const n=performance.now();if(n-wt>2000){wt=n;try{wv=map.queryRenderedFeatures({layers:["water","waterway_river","waterway_other"].filter(k=>map.getLayer(k))}).length>0}catch{wv=false}}return wv};
-window.Look={LITE,view:(map,n,p,on,w)=>{light(map,n,p,w);facades(map,n)},style:(b,n)=>({...style(b,n),transition:{duration:0,delay:0}}),recolor,sun};
+window.Look={LITE,view:(map,n,p,on,w)=>{light(map,n,p,LK==="auto"?w:"");facades(map,n)},style:(b,n)=>({...style(b,n),transition:{duration:0,delay:0}}),recolor,sun,paintRoute,pal,base:n=>n?NIGHT:DAY,use:k=>{LK=Looks.ok(k);dress()},get cur(){return LK}};
 })();

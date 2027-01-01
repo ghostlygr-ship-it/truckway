@@ -8,8 +8,8 @@ function query(r,a,b){const L=s=>{const o=[];for(let m=a;m<b;m+=s)o.push(f(N.at(
 const mt=s=>{const n=parseFloat(String(s||"").replace(",","."));return n>0?n:0};
 // Περνάει το όχημά μου; Μόνο αληθινές απαγορεύσεις και ύψος, βάρος, μήκος, πλάτος
 function ok(t,v){const car=v.kind==="car",big=!car&&v.kind!=="bus";if(/^(no|private)$/.test(t.access||"")&&!/^(yes|designated|destination)$/.test(t.hgv||t.motor_vehicle||""))return false;if(/^(no|private)$/.test(t.motor_vehicle||t.vehicle||""))return false;
-  if(big&&/^(no|private|delivery|agricultural)$/.test(t.hgv||t.goods||""))return false;const h=mt(t.maxheight||t["maxheight:physical"]),w=mt(t.maxweight||big&&t["maxweight:hgv"]||t.maxweightrating),l=mt(t.maxlength),d=mt(t.maxwidth);
-  return!(h&&v.height>h-.05||!car&&w&&v.weight>w||l&&v.length>l||d&&v.width>d)}
+  if(big&&/^(no|private|delivery|agricultural)$/.test(t.hgv||t.goods||""))return false;const lo=(...a)=>Math.min(...a.map(mt).filter(x=>x>0),1/0),h=lo(t.maxheight,t["maxheight:physical"]),ax=lo(t.maxaxleload,t["maxaxleload:hgv"]),w=mt(t.maxweight||big&&t["maxweight:hgv"]||t.maxweightrating),l=mt(t.maxlength),d=lo(t.maxwidth,t["maxwidth:physical"]);
+  return!(big&&Math.min(11.5,v.weight)>ax||h&&v.height>h-.05||!car&&w&&v.weight>w||l&&v.length>l||d&&v.width>d)}
 function add(G,els,v){for(const e of els||[]){if(e.type!=="way"||!e.nodes||!e.geometry||G.w[e.id]||e.nodes.length!==e.geometry.length)continue;const t=e.tags||{},c=t.highway;if(!SP[c]||!ok(t,v)){G.w[e.id]=1;continue}G.w[e.id]=1;
     const one=t.oneway==="-1"?-1:t.oneway==="yes"||t.oneway==="1"||/^motorway/.test(c)&&t.oneway!=="no"||/^(roundabout|circular)$/.test(t.junction||"")?1:0,ms=mt(t["maxspeed:hgv"]||t.maxspeed),sp=Math.min(SP[c],ms>5?ms:999)/3.6,rb=/^(roundabout|circular)$/.test(t.junction||"")?1:0;
     e.nodes.forEach((id,i)=>{G.n[id]=G.n[id]||[+e.geometry[i].lon.toFixed(6),+e.geometry[i].lat.toFixed(6)]});

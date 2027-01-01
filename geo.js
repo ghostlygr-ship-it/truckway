@@ -11,6 +11,22 @@ const phDown=()=>Date.now()<down;
 const phFail=()=>{step=Math.min(step+1,4);down=Date.now()+[1,5,15,30][step-1]*60000},phOk=()=>{step=0;down=0};
 // Ταιριάζει μόνο ό,τι έχει όλες τις λέξεις που έγραψε ο οδηγός. Οι αριθμοί πρέπει να είναι ακριβώς ίδιοι
 const hit=(x,w)=>{const h=words(x.n+" "+x.s);return w.filter(k=>/^\d/.test(k)?h.includes(k):h.some(y=>y.startsWith(k)||k.length>4&&y.includes(k))).length};
+/* Λάθη πληκτρολόγησης: ένα γράμμα λάθος από 4 γράμματα και πάνω, δύο από 7. Μετράει και για μισογραμμένη λέξη */
+function near1(k,y){const mx=k.length>=7?2:k.length>=4?1:0;if(!mx)return 9;let p2=null,p=[];for(let j=0;j<=k.length;j++)p[j]=j;let best=9;const m=Math.min(y.length,k.length+mx);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=k.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(y[i-1]===k[j-1]?0:1));if(p2&&j>1&&y[i-1]===k[j-2]&&y[i-2]===k[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p;p=c;best=Math.min(best,p[k.length])}
+  return best<=mx?best:9}
+// Πόσο λάθος είναι: 0 ακριβώς, λίγα για λάθος γράμματα, 9 για κάθε λέξη που λείπει. Οι αριθμοί δεν συγχωρούνται ποτέ
+const miss=(x,w)=>{const h=words(x.n+" "+x.s);let s=0;for(const k of w){if(/^\d/.test(k)){if(!h.includes(k))s+=9;continue}if(h.some(y=>y.startsWith(k)||k.length>4&&y.includes(k)))continue;s+=Math.min(9,...h.map(y=>near1(k,y)))}return s};
+/* Ελληνικά γράμματα: πρώτα οι γνωστές πόλεις, μετά γράμμα γράμμα */
+const CITY={"ροτερνταμ":"Rotterdam","αμστερνταμ":"Amsterdam","αιντχοφεν":"Eindhoven","ουτρεχτη":"Utrecht","χαγη":"Den Haag","τιλμπουργκ":"Tilburg","μπρεντα":"Breda","βενλο":"Venlo","μααστριχτ":"Maastricht","ναιμεγκεν":"Nijmegen","αρνεμ":"Arnhem","ζβολε":"Zwolle","γκρονινγκεν":"Groningen","αμβερσα":"Antwerpen","βρυξελλες":"Brussel","γανδη":"Gent","λιεγη":"Liège","μπρυζ":"Brugge","γκενκ":"Genk","χασελτ":"Hasselt","κολωνια":"Köln","ντισελντορφ":"Düsseldorf","ντουισμπουργκ":"Duisburg","ντορτμουντ":"Dortmund","εσσεν":"Essen","ααχεν":"Aachen","αμβουργο":"Hamburg","βρεμη":"Bremen","μοναχο":"München","βερολινο":"Berlin","φρανκφουρτη":"Frankfurt","στουτγαρδη":"Stuttgart","νυρεμβεργη":"Nürnberg","ανοβερο":"Hannover","λειψια":"Leipzig","παρισι":"Paris","λυον":"Lyon","μασσαλια":"Marseille","λιλη":"Lille","λουξεμβουργο":"Luxembourg","βιεννη":"Wien","μιλανο":"Milano","βαρσοβια":"Warszawa","πραγα":"Praha"};
+const GR=[["ου","ou"],["αι","ai"],["ει","ei"],["οι","oi"],["αυ","av"],["ευ","ev"],["γγ","ng"],["γκ","g"],["μπ","b"],["ντ","d"],["τσ","ts"],["τζ","tz"],["θ","th"],["χ","ch"],["ψ","ps"],["ξ","x"]],GL={"α":"a","β":"v","γ":"g","δ":"d","ε":"e","ζ":"z","η":"i","ι":"i","κ":"k","λ":"l","μ":"m","ν":"n","ο":"o","π":"p","ρ":"r","σ":"s","ς":"s","τ":"t","υ":"y","φ":"f","ω":"o"},isGr=q=>/[\u0370-\u03ff]/.test(q);
+const latin=q=>q.split(/(\s+|,)/).map(o=>{if(!isGr(o))return o;let x=fold(o);if(CITY[x])return CITY[x];for(const[a,b]of GR)x=x.split(a).join(b);return x.replace(/[\u0370-\u03ff]/g,c=>GL[c]||"")}).join("");
+// Ιστοσελίδα εταιρείας: www.firma.nl, https://firma.be/contact, firma.de
+const SITE=/^(?:https?:\/\/)?(?:www\.)?((?:[a-z0-9-]+\.)+(?:com|net|org|eu|info|biz|io|shop|online|group|nl|be|de|fr|lu|at|ch|it|es|pt|pl|cz|sk|hu|si|hr|ro|bg|gr|tr|dk|se|no|fi|lt|lv|ee|ie|uk|ua))(?:[/?#]\S*)?$/i,siteOf=q=>{const m=SITE.exec(String(q||"").trim());return m?m[1].toLowerCase():""};
+async function site(q,me,over){const d=siteOf(q);if(!d||!me||!me.p)return[];const re="(^|[/.])"+d.replace(/\./g,"[.]")+"([/?#:]|$)",a=`(around:150000,${me.p[1].toFixed(4)},${me.p[0].toFixed(4)})`,j=await over(`[out:json][timeout:25];(${["website","contact:website","url"].map(k=>`nwr${a}["${k}"~"${re}",i];`).join("")});out tags center 40;`,28000,0);if(j.remark&&!(j.elements||[]).length)throw Error("busy");
+  const D=e=>{const c=e.center||e;return c.lon==null?1e9:Math.hypot((c.lon-me.p[0])*.62,c.lat-me.p[1])},o=[];for(const e of(j.elements||[]).slice().sort((a,b)=>D(a)-D(b))){const x=firmRow(e.tags&&e.tags.name?e:{...e,tags:{...e.tags,name:d}},"");if(x&&!o.some(y=>fold(y.n+y.s)===fold(x.n+x.s)))o.push(x)}return o.slice(0,9)}
+// Το όνομα μέσα από τη διεύθυνση της σελίδας: van-den-bosch-transport.nl → van den bosch transport
+const siteName=q=>{const d=siteOf(q);if(!d)return"";const a=d.replace(/\.co\.uk$/,".uk").split(".");return a[a.length-2].replace(/-/g," ")};
 const src={
   async nl(q,http,me){const j=await http("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?rows=8&fl=weergavenaam,type,centroide_ll&fq="+E("type:(adres OR weg OR woonplaats OR postcode)")+(me?`&lat=${me.p[1].toFixed(3)}&lon=${me.p[0].toFixed(3)}`:"")+"&q="+E(q),"",9000);
     return((j.response||{}).docs||[]).map(d=>{const g=/POINT\(([-\d.]+) ([-\d.]+)\)/.exec(d.centroide_ll||""),a=String(d.weergavenaam||"").split(", ");return g?{n:a[0],s:a.slice(1).join(", ")+(a.length>1?", ":"")+"NL",p:[+g[1],+g[2]]}:null}).filter(Boolean)},
@@ -44,22 +60,65 @@ async function firm(q,http,over,me,lang){
     for(const e of j.elements||[]){const g=e.tags||{},p=e.center||e;if(p.lon==null)continue;const n=g.name||g.operator,s=[[g["addr:street"],g["addr:housenumber"]].filter(Boolean).join(" "),[g["addr:postcode"],g["addr:city"]||c.n].filter(Boolean).join(" "),c.s.split(", ").pop()].filter(Boolean).join(", ");if(!L.some(x=>x.n===n&&x.s===s))L.push({n,s,p:[p.lon,p.lat]})}
     if(L.length)return L}
   return[]}
+/* Οι πόλεις και τα χωριά της Ευρώπης είναι μέσα στην εφαρμογή (GeoNames): βγαίνουν από τα πρώτα γράμματα, με λάθη, χωρίς ίντερνετ και χωρίς να ρωτιέται κανείς.
+   Μπροστά πάει ό,τι είναι κοντά και μεγάλο */
+let TW=null,TI=null;const ALIAS={"den bosch":"'s-Hertogenbosch","the hague":"The Hague","den haag":"The Hague","luik":"Liège","keulen":"Köln","cologne":"Köln","munich":"Munich","munchen":"Munich","antwerp":"Antwerpen","antwerpen":"Antwerpen","brussel":"Brussels","bruxelles":"Brussels","wien":"Vienna","milano":"Milan","roma":"Rome","praha":"Prague","warszawa":"Warsaw","koln":"Köln","gent":"Gent","brugge":"Brugge","lisboa":"Lisbon","kobenhavn":"Copenhagen","goteborg":"Göteborg","torino":"Turin","napoli":"Naples","firenze":"Florence","venezia":"Venice","genova":"Genoa","sevilla":"Sevilla","athina":"Athens","thessaloniki":"Thessaloníki","bucuresti":"Bucharest","beograd":"Belgrade","nurnberg":"Nürnberg","hannover":"Hannover"};
+function townsLoad(){if(TW||!window.TOWNS)return TW;TW=[];TI={};for(const l of window.TOWNS.split("\n")){const k=l.indexOf("~"),cc=l.slice(0,k);for(const r of l.slice(k+1).split(";")){const a=r.split("|"),f=fold(a[0]).replace(/['’.-]+/g," ").trim(),t={n:a[0],f,cc,p:[parseInt(a[2],36)/1000-30,parseInt(a[1],36)/1000],pop:parseInt(a[3],36)*500};const id=TW.push(t)-1;for(const w of f.split(" "))if(w)(TI[w[0]]=TI[w[0]]||[]).push(id)}}window.TOWNS=null;return TW}
+const kmTo=(me,p)=>me?Math.hypot((p[0]-me.p[0])*Math.cos((p[1]+me.p[1])/2*Math.PI/180),p[1]-me.p[1])*111.2:0;
+/* fz: και με λάθη. Βαθμός: κοντά, μεγάλη, ολόκληρο το όνομα */
+function towns(q,me,fz,max=5){if(!townsLoad())return[];let f=fold(q).replace(/['’.,-]+/g," ").replace(/\s+/g," ").trim();const al=ALIAS[f],pal=!fz&&!al&&f.length>3?Object.keys(ALIAS).filter(k=>k.startsWith(f)).map(k=>ALIAS[k]):[];if(f.length<2||/\d/.test(f))return[];const ids=fz?TW.keys():new Set((al?[]:TI[f[0]]||[]));const o=[];
+  const sc=(t,m,ex)=>Math.min(kmTo(me,t.p),1200)/22-6*Math.log10(t.pop/1000+1)+m*14-(ex?9:0);
+  if(al)for(const t of TW)if(t.n===al)o.push({t,s:-99});if(pal.length)for(const t of TW)if(pal.includes(t.n))o.push({t,s:sc(t,0,0)});
+  for(const id of ids){const t=TW[id];if(!fz){if(t.f.startsWith(f)||t.f.includes(" "+f))o.push({t,s:sc(t,t.f.startsWith(f)?0:.5,t.f===f)});continue}
+    if(Math.abs(t.f.length-f.length)>2||f.length<4)continue;const m=near1(f,t.f);if(m<9&&Math.abs(t.f.length-f.length)<=m)o.push({t,s:sc(t,m,0),m})}
+  o.sort((a,b)=>a.s-b.s);const r=[];for(const{t,m}of o){if(r.length>=max)break;if(r.some(x=>x.p===t.p))continue;r.push({n:t.n,s:t.cc,p:t.p,o:"city",town:1,...(fz?{m}:{})})}return r}
+// Ένα όνομα πόλης γραμμένο λάθος μέσα σε διεύθυνση: «Industrieweg 12 Boxtl»
+function fixTown(q,me){const w=q.split(/([\s,]+)/);let ch=false;for(let i=w.length-1;i>=0&&!ch;i--){const x=w[i];if(!/^[^\d\s,]{5,}$/.test(x)||towns(x,me,false,1).some(t=>fold(t.n)===fold(x)))continue;const t=towns(x,me,true,1)[0];if(t&&kmTo(me,t.p)<400){w[i]=t.n;ch=true}}return ch?w.join(""):""}
+/* Σκέτος κώδικας χωρίς πόλη: 4 ψηφία Βέλγιο, Λουξεμβούργο, Ελβετία, Αυστρία, Δανία…, 5 ψηφία Γερμανία, Γαλλία, Ισπανία, Ιταλία… Ο πιο κοντινός πρώτος */
+const PCQ=/^\s*(?:(D|DE|B|BE|F|FR|L|LU|A|AT|CH|I|IT|E|ES|PL|CZ|DK|N|NO|S|SE|SK|H|HU|GR|P|PT|SI|SLO|HR|RO|BG|FIN|FI)[\s-]*)?(\d{4,5}|\d{2}-\d{3}|\d{3} ?\d{2}|\d{4}-\d{3})\s*$/i,CC1={D:"de",B:"be",F:"fr",L:"lu",A:"at",I:"it",E:"es",N:"no",S:"se",H:"hu",P:"pt",SLO:"si",FIN:"fi"};
+const isPc=q=>PCQ.test(String(q||""));
+async function postcode(q,me,http){const m=PCQ.exec(q);if(!m)return[];const cc=m[1]?(CC1[m[1].toUpperCase()]||m[1].toLowerCase()):/^\d{4}$/.test(m[2])?"nl,be,lu,ch,at,dk,no,hu,si,bg,lv":"de,fr,es,it,pl,cz,sk,se,fi,gr,hr,lt,ee,rs,ba,me,ua,tr";
+  // Κανόνας του Nominatim: ποτέ όσο γράφει ο οδηγός, μόνο όταν πατήσει αναζήτηση, το πολύ μία ερώτηση το δευτερόλεπτο, και η ίδια δεν ξαναγίνεται
+  const nk=cc+m[2];if(nmC.has(nk)){const c=nmC.get(nk);return c.slice().sort((a,b)=>kmTo(me,a.p)-kmTo(me,b.p)).slice(0,8)}const wt=nmT+1100-Date.now();nmT=Math.max(Date.now(),nmT+1100);if(wt>0)await new Promise(z=>setTimeout(z,wt));
+  const j=await http("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&addressdetails=1&postalcode="+E(m[2])+"&countrycodes="+cc,"",12000),o=[];for(const r of Array.isArray(j)?j:[]){const a=r.address||{},p=[+r.lon,+r.lat],n=a.city||a.town||a.village||a.municipality||a.suburb||a.county||"";if(!isFinite(p[0]))continue;const C=String(a.country_code||"").toUpperCase(),near=n?null:townAt(p);if(!o.some(x=>x.s.endsWith(C)&&kmTo({p},x.p)<30))o.push({n:m[2]+" "+(n||near&&near.n||""),s:[a.state,C].filter(Boolean).join(", "),p})}
+  o.sort((a,b)=>kmTo(me,a.p)-kmTo(me,b.p));if(o.length)nmC.set(nk,o.slice(0,20));return o.slice(0,8)}
+const townAt=p=>{let b=null,d=9;for(const t of townsLoad()||[]){const k=kmTo({p},t.p);if(k<d){d=k;b=t}}return b};
+const EU=x=>x.p[0]>-25&&x.p[0]<46&&x.p[1]>34&&x.p[1]<72;
+// Μητρώο μιας χώρας ρωτιέται μόνο αν ο οδηγός είναι κοντά της ή έγραψε πόλη της
+const RNG={nl:[5.3,52.1,450],be:[4.6,50.8,400],fr:[2.5,46.6,900],ch:[8.2,46.8,400]};
+const srcFor=(k,q,me)=>{const g=RNG[k];if(!g||!me)return true;if(kmTo(me,[g[0],g[1]])<g[2])return true;const l=String(q).split(/[\s,]+/).filter(x=>x.length>3&&!/\d/.test(x));return l.some(x=>towns(x,me,false,2).some(t=>t.cc===k.toUpperCase()||t.s===k.toUpperCase()))};
+let nmT=0,nmC=new Map;
 async function find(q,o){
-  const{http,over,me,lang,deep,max=9,dist}=o,w=words(q);
-  // Το Photon κρατάει τον πρώτο λόγο όσο βρίσκει ακριβώς αυτό που γράφτηκε. Αλλιώς ρωτάμε και τα επίσημα μητρώα
-  let ph=null;if(!phDown())try{ph=await o.photon();if(ph.some(x=>hit(x,w)>=w.length))return ph}catch(e){if(e.message==="net"&&navigator.onLine===false)throw e}
-  const join=l=>{const r=[];for(const x of[...l,...(ph||[])])if(!r.some(y=>fold(y.n)===fold(x.n)&&(!dist||dist(y.p,x.p)<3000)))r.push(x);return r.slice(0,max)};
-  let bad=0;const K=Object.keys(src),R=await Promise.all(K.map(k=>src[k](q,http,me,lang).catch(()=>{bad++;return[]})));
-  if(bad===K.length){if(ph)return ph;throw Error("net")}
+  // Το πολύ 7 ερωτήσεις για μία αναζήτηση, όσο δύσκολη κι αν είναι: είναι δωρεάν υπηρεσίες
+  let left=o.most||7;const cap=f=>f&&((...a)=>left-->0?f(...a):Promise.reject(Error("many"))),http=cap(o.http),over=cap(o.over);if(o.again){const g=o.again;o={...o,again:cap(g)}}left--;
+  const{me,lang,deep,max=9,dist}=o,w=words(q),name=!/\d/.test(q)&&w.length<=4;
+  // Ό,τι ταιριάζει το ίδιο καλά: το πιο κοντινό στον οδηγό πρώτο
+  const order=l=>l.filter(EU).map((x,n)=>({x,m:miss(x,w),k:n*.6+(me?Math.min(60,kmTo(me,x.p)/(/^(city|town)$/.test(x.o||"")?80:20)):0)})).sort((a,b)=>a.m-b.m||a.k-b.k).map(a=>a.x);
+  const put=(...L)=>{const r=[];for(const x of L.flat())if(!r.some(y=>fold(y.n)===fold(x.n)&&(!dist||dist(y.p,x.p)<(x.town||y.town?9000:3000))))r.push(x);return r.slice(0,max)};
+  const T=name?towns(q,me,false,4):[],near=(l,km)=>l.some(x=>hit(x,w)>=w.length&&(!me||kmTo(me,x.p)<km));
+  let ph=null;if(!phDown())try{ph=(await o.photon()).filter(EU)}catch(e){if(e.message==="net"&&navigator.onLine===false){if(T.length)return T;throw e}}
+  // Βρέθηκε κοντά ακριβώς αυτό που έγραψε, ή πόλη που αρχίζει έτσι
+  // «Wintertur»: ο χάρτης βρίσκει ένα Winterturm, αλλά ο οδηγός θέλει την πόλη Winterthur. Ένα γράμμα λάθος και πόλη κοντά: μπαίνει πρώτη, εκτός αν κάτι λέγεται ακριβώς έτσι
+  if(ph&&!T.length&&w.length===1&&w[0].length>5&&!ph.some(x=>fold(x.n)===fold(q))){const C=towns(q,me,true,2).filter(x=>x.m<=1&&kmTo(me,x.p)<250);if(C.length)return put(C,order(ph))}
+  if(ph&&(T.length||near(ph,name?300:900)))return put(T,order(ph));
+  // Λάθος γράμματα: η πόλη που μοιάζει, κοντά και μεγάλη, και ξανά η αναζήτηση με το σωστό όνομα
+  const F=name?towns(q,me,true,3):[];
+  if(ph&&F.length&&w.length===1)return put(F,order(ph));
+  if(ph&&o.again){const q2=fixTown(q,me);if(q2)try{const p2=(await o.again(q2)).filter(EU),w2=words(q2),g=p2.filter(x=>hit(x,w2)>=w2.length);if(g.length)return put(g.sort((a,b)=>kmTo(me,a.p)-kmTo(me,b.p)),order(ph))}catch{}}
+  if(ph&&near(ph,5000))return put(F,order(ph));
+  const join=l=>put(T,F,l,order(ph||[]));
+  let bad=0;const K=Object.keys(src).filter(k=>srcFor(k,q,me)),R=await Promise.all(K.map(k=>src[k](q,http,me,lang).catch(()=>{bad++;return[]})));
+  if(bad===K.length){if(ph||T.length||F.length)return join([]);throw Error("net")}
   const all=[];R.forEach((l,i)=>l.forEach((x,n)=>{const h=K[i]==="city"&&fold(x.n)!==fold(q)&&!hit(x,w)?w.length:hit(x,w);all.push({x,h,n,k:K[i]})}));
   let L=all.filter(a=>a.h>=w.length);
   // Με αριθμό ψάχνει πρώτα δρόμο, χωρίς αριθμό πρώτα εταιρεία
   if(deep&&over&&!L.length)for(const f of/\b\d+[a-z]?\b/i.test(q)?[street,firm]:[firm,street])try{const s=await f(q,http,over,me,lang);if(s.length)return join(s)}catch{}
   if(!L.length&&!(ph&&ph.length)&&w.length>2)L=all.filter(a=>a.h>=w.length-1);
+  // Λάθος γράμμα: ό,τι βρήκαν τα μητρώα με μικρό λάθος μετράει κι αυτό
+  if(!L.length)L=all.filter(a=>miss(a.x,w)<=Math.max(2,w.length));
   // Πόλη με ακριβώς αυτό το όνομα πρώτη, μετά το πιο κοντινό
-  const far=a=>me&&dist?Math.min(12,dist(me.p,a.x.p)/8e4):0,sc=a=>a.n+far(a)-(fold(a.x.n)===fold(q)?6:0)-Math.min(5,(a.x.pop||0)/2e5);
-  L.sort((a,b)=>sc(a)-sc(b));const out=[];for(const{x}of L)if(!out.some(y=>fold(y.n)===fold(x.n)&&(!dist||dist(y.p,x.p)<3000)))out.push({n:x.n,s:x.s,p:x.p});
-  return join(out)}
+  const far=a=>me?Math.min(12,kmTo(me,a.x.p)/80):0,sc=a=>a.n+far(a)-(fold(a.x.n)===fold(q)?6:0)-Math.min(5,(a.x.pop||0)/2e5);
+  L.sort((a,b)=>sc(a)-sc(b));return join(L.map(({x})=>({n:x.n,s:x.s,p:x.p})))}
 // Τι υπάρχει σε ένα σημείο
 async function at(p,o){const{http,cc}=o;
   if(!phDown())try{return await o.photon()}catch{}
@@ -82,4 +141,4 @@ async function phone(q,me,over){if(!isPhone(q)||!me||!me.p)return[];const d=Stri
   return uniq((j.elements||[]).map(e=>firmRow(e,""))).slice(0,6)}
 const NR={el:"Στενός δρόμος, {v} μέτρα πλάτος",en:"Narrow road, {v} m wide",nl:"Smalle weg, {v} m breed",de:"Schmale Straße, {v} m breit",fr:"Route étroite, {v} m de large",es:"Vía estrecha, {v} m de ancho",it:"Strada stretta, larga {v} m",pl:"Wąska droga, szerokość {v} m",ro:"Drum îngust, {v} m lățime",lt:"Siauras kelias, {v} m pločio",bg:"Тесен път, широк {v} м",tr:"Dar yol, {v} m genişlik",uk:"Вузька дорога, ширина {v} м"};
 const nar=v=>(NR[window.I.cur]||NR.en).replace("{v}",window.I.num(v));
-return{nar,find,at,phDown,phFail,phOk,words,hit,firms,phone,isPhone}})();
+return{townAt,towns,townsLoad,fixTown,isPc,postcode,miss,latin,isGr,siteOf,site,siteName,nar,find,at,phDown,phFail,phOk,words,hit,firms,phone,isPhone}})();

@@ -5,6 +5,7 @@ const R=/δεξι|\bright\b|rechts|rechter|droite|derech|destra|\bpraw|dreapt|de
 const POLW="(αστυνομ|μπατσ|τροχαι|μπλοκο|police|\\bcops?\\b|politi|polizei|polici|polizia|carabinieri|policj|polit|полиц|полі?ц|поли?ци|polis)";
 // Η σειρά μετράει: το πιο συγκεκριμένο πρώτα
 const V=[
+["mobcam",/(κινητ|κρυφ|φορητ|mobil|movil|mobiel|hidden|verstopt|versteckt|cache|flex|ukryt|przenosn|ascuns|мобил|мобіл|скрит|прихован|gizli|nascost|escond).*(καμερ|ρανταρ|camera|kamera|radar|flits|blitz|autovelox|камер|радар)|(καμερ|ρανταρ|camera|kamera|radar|autovelox|камер|радар).*(κινητ|κρυφ|mobil|movil|hidden|мобил|мобіл)|flitser|blitzer|flitspaal|speed trap/],
 ["hidpol",new RegExp("(κρυφ|κρυμμεν|hidden|hiding|verdekt|verstopt|versteckt|cachee?|escond|ocult|nascost|ukryt|ascuns|pasleptu?|скрит|gizli|прихован).*"+POLW+"|"+POLW+".*(κρυφ|κρυμμεν|hidden|hiding|verdekt|verstopt|versteckt|cachee?|escond|ocult|nascost|ukryt|ascuns|pasleptu?|скрит|gizli|прихован)")],
 ["police",new RegExp(POLW)],
 ["notruck",/((δεν|μη)\s?(περνα|μπαιν|χωρα)\S*.*(φορτηγ|νταλικ))|(απαγορευ\S*.*(φορτηγ|νταλικ))|no trucks|verboden voor vracht|vrachtwagen(s)? verboden|lkw.?verbot|lkw verboten|interdit aux camions|prohibido.*camion|divieto.*camion|zakaz.*ciezar|interzis.*camioa|draudziama.*sunkvez|забранено.*камион|kamyon.*(yasak|giremez)|заборон.*вантаж/],

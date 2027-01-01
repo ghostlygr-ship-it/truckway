@@ -63,8 +63,10 @@ function draw(j){
   for(const g of G){if(g.me)for(let i=g.r[0];i<=g.r[1];i++)o.push(rib(K(i+.03),K(i+.97),g.d,`url(#${id}b)`));
     o.push(line(g.r[0],g.d,"#fff",lw),line(g.r[1]+1,g.d,"#fff",lw));
     for(let i=g.r[0]+1;i<=g.r[1];i++)for(let q=1,k=0;q>.07;k++){const e=q*.8;if(k%2===0)o.push(line(i,g.d,"#fff",lw*.85,q,e));q=e}}
-  // Βέλη ζωγραφισμένα στην άσφαλτο
+  // Βέλη ζωγραφισμένα στην άσφαλτο. Αναβοσβήνουν, να τα πιάνει το μάτι
+  o.push('<g class="go">');
   for(const g of G)if(g.me)for(let i=g.r[0];i<=g.r[1];i++){const c=i+.5;for(const q0 of[.93,.5]){const a=q0,m=q0*.72,t=q0*.56;o.push(rib(K(c-.075),K(c+.075),g.d,"#fff",a,m),rib(q=>c-.24*Math.max(0,(q-t)/(m-t)),q=>c+.24*Math.max(0,(q-t)/(m-t)),g.d,"#fff",m,t))}}
+  o.push("</g>");
   // Ριγέ τρίγωνο στο άνοιγμα
   const gore=G.length>1&&!j.both.length;let gr="";if(gore){const L=G.slice().sort((a,b)=>a.r[0]-b.r[0]);for(let i=1;i<L.length;i++){const k=L[i].r[0],l=L[i-1].d,r=L[i].d,w=q=>[x(k,q,l),x(k,q,r)],z=[];for(let q=1;q>.34;q-=.03)z.push(w(q).concat(y(q)));gr+=`<path d="M${z.map(v=>f(v[0])+" "+f(v[2])).join("L")}L${z.reverse().map(v=>f(v[1])+" "+f(v[2])).join("L")}Z" fill="#69717a"/>`;for(let q=.8;q>.37;q*=.86){const[a,b]=w(q),[c,d]=w(q*.93);if(b-a>1.5)gr+=`<path d="M${f(a)} ${f(y(q))}L${f((a+b)/2)} ${f(y(q*.93))}L${f(b)} ${f(y(q))}L${f(b)} ${f(y(q*.955))}L${f((a+b)/2)} ${f(y(q*.885))}L${f(a)} ${f(y(q*.955))}Z" fill="#fff" opacity=".92"/>`}}}
   // Δέντρα στον ορίζοντα

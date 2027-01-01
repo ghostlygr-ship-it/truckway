@@ -8,10 +8,12 @@ const D=(y,m,d)=>Date.UTC(y,m-1,d),DAY=864e5;
 function easter(y){const a=y%19,b=y/100|0,c=y%100,d=b>>2,e=b%4,f=(b+8)/25|0,g=(b-f+1)/3|0,h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=(a+11*h+22*l)/451|0,n=h+l-7*m+114;return D(y,n/31|0,n%31+1)}
 // Κινητές γιορτές: GF Μ. Παρασκευή, ES Πάσχα, EM Δευτέρα, AS Ανάληψη, WS/WM Πεντηκοστή, CC Αγία Δωρεά
 const MOV={GF:-2,ES:0,EM:1,AS:39,WS:49,WM:50,CC:60};
-const H={DE:"1/1 GF EM 1/5 AS WM 3/10 25/12 26/12",AT:"1/1 6/1 EM 1/5 AS WM CC 15/8 26/10 1/11 8/12 25/12 26/12",PL:"1/1 ES EM 1/5 3/5 WS CC 15/8 1/11 11/11 25/12 26/12",CZ:"1/1 GF EM 1/5 8/5 5/7 6/7 28/9 28/10 17/11 24/12 25/12 26/12",SK:"1/1 6/1 GF EM 1/5 5/7 29/8 1/11 24/12 25/12 26/12",HU:"1/1 15/3 GF EM 1/5 WM 20/8 23/10 1/11 25/12 26/12",FR:"1/1 EM 1/5 8/5 AS WM 14/7 15/8 1/11 11/11 25/12",IT:"1/1 6/1 EM 25/4 1/5 2/6 15/8 4/10 1/11 8/12 25/12 26/12",CH:"1/1 GF EM AS WM 1/8 25/12",SI:"1/1 2/1 8/2 EM 27/4 1/5 2/5 25/6 15/8 31/10 1/11 25/12 26/12",ES:"1/1 6/1 GF 1/5 15/8 12/10 1/11 6/12 8/12 25/12"};
+const H={DE:"1/1 GF EM 1/5 AS WM 3/10 25/12 26/12",AT:"1/1 6/1 EM 1/5 AS WM CC 15/8 26/10 1/11 8/12 25/12 26/12",PL:"1/1 ES EM 1/5 3/5 WS CC 15/8 1/11 11/11 25/12 26/12",CZ:"1/1 GF EM 1/5 8/5 5/7 6/7 28/9 28/10 17/11 24/12 25/12 26/12",SK:"1/1 6/1 GF EM 1/5 5/7 29/8 1/11 24/12 25/12 26/12",HU:"1/1 15/3 GF EM 1/5 WM 20/8 23/10 1/11 24/12 25/12 26/12",FR:"1/1 EM 1/5 8/5 AS WM 14/7 15/8 1/11 11/11 25/12",IT:"1/1 6/1 EM 25/4 1/5 2/6 15/8 4/10 1/11 8/12 25/12 26/12",CH:"1/1 GF EM AS WM 1/8 25/12",SI:"1/1 2/1 8/2 EM 27/4 1/5 2/5 25/6 15/8 31/10 1/11 25/12 26/12",ES:"1/1 6/1 GF 1/5 15/8 12/10 1/11 6/12 8/12 25/12"};
 H.LI=H.CH;const SOME={DE:"CC 31/10 1/11"}; // μόνο σε μερικά κρατίδια
 const hc={};
 function hol(cc,day,src=H){const y=new Date(day).getUTCFullYear(),k=cc+y+(src===H?"":"s");if(!hc[k]){const e=easter(y);hc[k]=new Set((src[cc]||"").split(" ").filter(Boolean).map(x=>x in MOV?e+MOV[x]*DAY:D(y,+x.split("/")[1],+x.split("/")[0])))}return hc[k].has(day)}
+// Ιταλία 2027: οι μέρες του υπουργικού διατάγματος που δεν είναι απλή Κυριακή, μήνας/μέρα
+const IT27={"1/1":[9,22],"1/6":[9,22],"3/26":[14,22],"3/27":[9,16],"3/29":[9,22],"3/30":[9,14],"5/1":[9,22],"5/29":[9,14],"6/2":[7,22],"7/10":[8,14],"7/17":[8,16],"7/23":[16,22],"7/24":[8,16],"7/30":[16,22],"7/31":[8,16],"8/6":[16,22],"8/7":[8,22],"8/13":[16,22],"8/14":[8,22],"8/21":[8,16],"8/28":[8,16],"10/2":[9,14],"10/4":[9,22],"10/30":[9,14],"11/1":[9,22],"12/4":[9,14],"12/8":[9,22],"12/23":[16,22],"12/25":[9,22]};
 // Διαστήματα για μία μέρα: [από, ως, σημείωση] σε ώρες τοπικές
 function day(cc,d,v){
   const t=new Date(d),w=t.getUTCDay(),m=t.getUTCMonth()+1,sum=m===7||m===8,h=hol(cc,d),T=v.kind==="truck",o=[],add=(a,b,n)=>o.push([a,b,n]),heavy=v.weight>7.5||T&&v.weight>3.5;
@@ -22,10 +24,12 @@ function day(cc,d,v){
   if(cc==="DE"){if(w===0||h)add(0,22);else{if(hol(cc,d,SOME))add(0,22,"some");if(w===6&&sum)add(7,20,"roads")}}
   else if(cc==="AT"){if(w===0||h)add(0,22);else if(w===6)add(15,24);if(v.weight>7.5){add(22,24,"night");if(w!==0&&!h)add(0,5,"night")}}
   else if(cc==="CZ"){if(w===0||h)add(13,22);else if(sum&&w===5)add(17,21);if(sum&&w===6)add(7,13)}
-  else if(cc==="SK"){if(w===0||h)add(0,22);else if(w===6&&sum)add(7,19)}
-  else if(cc==="HU"){if(v.weight<=7.5)return o;if(w===0||h)add(0,22);if(w===6&&sum)add(15,24);else if(hol(cc,d+DAY)||w===6)add(22,24)}
+  else if(cc==="SK"){const n=t.getUTCFullYear()>2026;if(w===0||h)add(n?6:0,22);else if(w===6&&sum)add(n?9:7,19)} // νέος νόμος από 1/1/2027: από τις 6
+  else if(cc==="HU"){if(v.weight<=7.5)return o;if(d>=D(2026,12,24)){if(w===0||h)add(6,22);else if(w===6&&sum)add(15,22);return o} // αλλαγή από 24/12/2026: χωρίς νύχτα
+    if(w===0||h)add(0,22);if(w===6&&sum)add(15,24);else if(hol(cc,d+DAY)||w===6)add(22,24)}
   else if(cc==="FR"){if(v.weight<=7.5)return o;if(w===0||h)add(0,22);if(w===6||hol(cc,d+DAY))add(22,24)}
-  else if(cc==="IT"){if(v.weight<=7.5)return o;if(w===0||h)add(m>5&&m<10?7:9,22)}
+  else if(cc==="IT"){if(v.weight<=7.5)return o;if(t.getUTCFullYear()===2027){const x=IT27[(m)+"/"+t.getUTCDate()];if(x)add(x[0],x[1]);else if(w===0)add(m>5&&m<10?7:9,22);return o}
+    if(w===0||h)add(m>5&&m<10?7:9,22)}
   else if(cc==="SI"){if(v.weight<=7.5)return o;if(w===0||h)add(8,22);else if(hol("DE",d)&&d===easter(t.getUTCFullYear())-2*DAY)add(14,22)}
   else if(cc==="ES"){if(v.adr&&(w===0||h))add(8,24,"adr")}
   return o;
@@ -41,5 +45,5 @@ function check(segs,v,slack){const o=[];if(!v||!/truck|rigid/.test(v.kind))retur
 // Όρια για φορτηγά: [εκτός πόλης, ταχείας, αυτοκινητόδρομος]. Πηγή: DHL Freight, για το Βέλγιο Bison Futé
 const LIM={AL:[70,70,80],AT:[70,70,80],BE:[60,90,90],BA:[80,80,80],BG:[80,80,100],HR:[70,70,80],CZ:[80,80,80],DK:[80,80,80],EE:[70,90,90],FI:[60,80,80],FR:[80,80,90],DE:[60,80,80],GR:[70,70,90],HU:[70,70,80],IE:[80,80,80],IT:[70,70,80],LV:[70,70,80],LI:[80,80,80],LT:[70,70,90],LU:[75,75,90],MD:[70,90,90],ME:[60,80,80],NL:[80,80,80],MK:[70,80,80],NO:[80,80,80],PL:[70,70,80],PT:[70,80,80],RO:[70,80,90],RS:[70,70,80],SK:[80,80,80],SI:[70,80,80],ES:[70,80,90],SE:[80,80,80],CH:[80,80,80]};
 function speed(cc,road,posted,v){let p=posted>0&&posted<200?posted:0;if(!/truck|rigid/.test(v.kind)||v.weight<=7.5)return p;const L=LIM[cc];if(!L)return p;const c=L[road==="motorway"?2:road==="trunk"?1:0];return p?Math.min(p,c):road==="motorway"||road==="trunk"?c:0}
-window.Rules={LIM,speed,country,day,windows,check,local,easter};
+window.Rules={hol,LIM,speed,country,day,windows,check,local,easter};
 })();
